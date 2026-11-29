@@ -203,6 +203,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var energy: [ProcessEnergy] = []
     private var lastUI = Date.distantPast
     private let watcher = PowerSourceWatcher()
+    private var napActivity: NSObjectProtocol?
+
+    /// 唤醒后 SMC 句柄常常已经失效，采样状态整体重置一次，别带着睡前那口旧数
+    @objc private func systemDidWake() {
+        Sampler.shared.wake()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -239,6 +245,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                                     system: 8.9, battery: 8.9, draining: true), 0)
             near("恒等·系统全读不到退回合约值", PowerMath.pickWall(contract: 27.9, telemetry: 25.7, plugged: true,
                                                           system: 0, battery: 0, draining: false), 27.9)
+
+            // 5. PSTR 旧值的保质期：3 秒内还能顶一下，超时就必须丢掉（GitHub #1）
+            let t = Date()
+            near("旧值·3 秒内沿用", PowerMath.sticky(22, since: t.addingTimeInterval(-2), now: t) ?? -1, 22)
+            near("旧值·超过 3 秒作废", PowerMath.sticky(22, since: t.addingTimeInterval(-30), now: t) ?? -1, -1)
+            near("旧值·从未读到", PowerMath.sticky(nil, since: .distantPast, now: t) ?? -1, -1)
             print(fails == 0 ? "全部通过" : "\(fails) 项不符")
             exit(fails == 0 ? 0 : 1)
         }
@@ -310,6 +322,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Sampler.shared.onEnergy = { [weak self] e in self?.energy = e }
         LoginItem.repairIfNeeded()
         if !skip.contains("sampler") { Sampler.shared.start(interval: Settings.shared.interval) }
+
+        // 菜单栏 App 长时间没有可见窗口，系统会把它判给 App Nap：采样定时器被压到
+        // 分钟级甚至挂起，菜单栏就挂着上一次的瓦数（充电器 8W，界面 22W），
+        // 直到重启——GitHub issue #1。开一条 userInitiated 断言，允许空闲睡眠但
+        // 不让定时器被压。退出时由系统回收，不用手动 endActivity。
+        napActivity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep,
+                                                            reason: "每秒采样电源功率")
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(systemDidWake),
+                                                          name: NSWorkspace.didWakeNotification, object: nil)
 
         NotificationCenter.default.addObserver(forName: .ppSettingsChanged, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
@@ -427,6 +448,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if popover.popover.isShown {
             popover.popover.performClose(nil)
         } else {
+            // 打开面板先真读一次：App 在后台待久了（App Nap 压着定时器），
+            // 面板/菜单栏上那一格可能是几分钟前的数
+            Sampler.shared.refreshNow()
             popover.refresh(power: snapshot, adapter: adapter, stats: stats, energy: energy)
             popover.popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
             NSApp.activate(ignoringOtherApps: true)

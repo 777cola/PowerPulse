@@ -171,6 +171,9 @@ final class Sampler {
     func sampleOnce() -> (PowerSnapshot, AdapterInfo?) { readPower() }
     func systemOnce() -> SystemStats { readSystem() }
 
+    /// 立刻采样一次（走采样队列，不阻塞主线程）。打开面板时用。
+    func refreshNow() { queue.async { [weak self] in self?.tick() } }
+
     private func tick() {
         let (snap, adapter) = readPower()
         let sys = readSystem()
@@ -237,10 +240,15 @@ final class Sampler {
         snap.isPluggedIn = dict["ExternalConnected"] as? Bool ?? false
 
         // 系统功耗：PSTR（实测随 CPU 负载 6W→23W，是整机口径）。
-        // 它偶发报 -4.3W / 瞬时尖峰，读不到就沿用上一次的好值，别退回慢半拍的遥测
-        if let p = PowerMath.sanePositive(SMCPower.read("PSTR")?.value) { lastSystemW = p }
+        // 它偶发报 -4.3W / 瞬时尖峰，坏样本时沿用上一次的好值，
+        // 但只沿用 3 秒——SMC 句柄失效后它会一直读不到，无限沿用就把界面
+        // 钉死在旧瓦数上，只有重启 App 才恢复（GitHub issue #1）。
+        if let p = PowerMath.sanePositive(SMCPower.read("PSTR")?.value) {
+            lastSystemW = p
+            lastSystemAt = Date()
+        }
         let telLoad = PowerMath.sanePositive(telMW("SystemLoad") / 1000)
-        snap.systemLoadW = lastSystemW ?? telLoad ?? 0
+        snap.systemLoadW = PowerMath.sticky(lastSystemW, since: lastSystemAt) ?? telLoad ?? 0
         snap.percent = (dict["CurrentCapacity"] as? NSNumber)?.intValue ?? 0
         snap.cycleCount = (dict["CycleCount"] as? NSNumber)?.intValue ?? 0
         snap.timeToFull = (dict["AvgTimeToFull"] as? NSNumber)?.intValue ?? 0
@@ -287,9 +295,23 @@ final class Sampler {
     }
 
     private let sm = Smoother()
-    private var lastSystemW: Double?      // PSTR 上一次的好值，坏样本时沿用
+    private var lastSystemW: Double?      // PSTR 上一次的好值，坏样本时沿用（有保质期）
+    private var lastSystemAt = Date.distantPast
     private var lastPlugged: Bool?        // 插拔瞬间重置平滑，免得从旧值慢慢爬
     private var lastTemp: Double = 0
+
+    /// 睡眠唤醒后 SMC 句柄常常已经失效，平滑器里的旧值也不该带过来。
+    /// 走采样队列，SMCPower 的静态状态只在一条队列上动。
+    func wake() {
+        queue.async { [weak self] in
+            guard let self else { return }
+            SMCPower.reset()
+            self.lastSystemW = nil
+            self.lastSystemAt = .distantPast
+            self.lastPlugged = nil
+            self.sm.reset()
+        }
+    }
 
     private static func packTemperature() -> Double? {
         let svc = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBatteryPack"))
@@ -582,6 +604,14 @@ enum PowerMath {
     static func sanePositive(_ v: Double?, limit: Double = 200) -> Double? {
         guard let v = sane(v, limit: limit), v > 0.2 else { return nil }
         return v
+    }
+
+    /// 上一次的好读数只能顶一会儿。PSTR 是 SMC 的瞬时值，句柄失效或固件停更时
+    /// 会一直读不到；无限沿用就把界面钉死在旧瓦数上（GitHub issue #1：
+    /// 充电器 8W，界面挂 22W，重启 App 才恢复）。超时就当没这个值。
+    static func sticky(_ last: Double?, since: Date, now: Date = Date(), ttl: TimeInterval = 3) -> Double? {
+        guard let last, now.timeIntervalSince(since) <= ttl else { return nil }
+        return last
     }
 
     /// 电池功率（带符号，正 = 往电池里灌）。三级回退，每一级都要过校验

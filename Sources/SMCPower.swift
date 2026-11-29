@@ -13,7 +13,8 @@ enum SMCPower {
     private static let cmdReadBytes: UInt8 = 5
 
     private static var connection: io_connect_t = 0
-    private static var opened = false
+    private static var failures = 0
+    private static var retryAfter = Date.distantPast
 
     private static func fourCC(_ s: String) -> UInt32 { s.utf8.reduce(0) { ($0 << 8) | UInt32($1) } }
 
@@ -31,16 +32,39 @@ enum SMCPower {
         UInt32(b[off]) | UInt32(b[off + 1]) << 8 | UInt32(b[off + 2]) << 16 | UInt32(b[off + 3]) << 24
     }
 
+    /// 句柄只在真用得上时开，坏了能就地重开。
+    /// 早先用一个 `opened` 布尔把首次结果锁死：SMC 在休眠唤醒后失效时，
+    /// `connection` 仍非 0，`open()` 一直返回 true，之后每次调用都失败、
+    /// 整个进程再也读不到 PSTR，只能重启 App —— GitHub issue #1 的现场。
     private static func open() -> Bool {
-        if opened { return connection != 0 }
-        opened = true
+        if connection != 0 { return true }
+        guard Date() >= retryAfter else { return false }
         let svc = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSMC"))
-        guard svc != IO_OBJECT_NULL else { return false }
+        guard svc != IO_OBJECT_NULL else {
+            retryAfter = Date().addingTimeInterval(2)
+            return false
+        }
         defer { IOObjectRelease(svc) }
-        return IOServiceOpen(svc, mach_task_self_, 0, &connection) == KERN_SUCCESS
+        guard IOServiceOpen(svc, mach_task_self_, 0, &connection) == KERN_SUCCESS else {
+            connection = 0
+            retryAfter = Date().addingTimeInterval(2)   // 忙的时候别每秒硬开
+            return false
+        }
+        failures = 0
+        return true
     }
 
-    private static func call(_ input: [UInt8]) -> [UInt8]? {
+    /// 丢掉句柄，下次调用重新开。唤醒时也会主动调一次。
+    static func reset() {
+        if connection != 0 { IOServiceClose(connection); connection = 0 }
+        failures = 0
+        retryAfter = .distantPast
+    }
+
+    private enum CallResult { case ok([UInt8]), keyError, broken }
+
+    private static func call(_ input: [UInt8]) -> CallResult {
+        guard connection != 0 else { return .broken }
         var out = [UInt8](repeating: 0, count: structSize)
         var outSize = structSize
         let kr = input.withUnsafeBytes { ip in
@@ -48,7 +72,20 @@ enum SMCPower {
                 IOConnectCallStructMethod(connection, selector, ip.baseAddress!, structSize, op.baseAddress!, &outSize)
             }
         }
-        return kr == KERN_SUCCESS ? out : nil
+        guard kr == KERN_SUCCESS else { return .broken }
+        return out[40] == 0 ? .ok(out) : .keyError
+    }
+
+    /// 取字节；只有传输层失败才累计，键不存在不算句柄坏
+    private static func payload(_ r: CallResult) -> [UInt8]? {
+        switch r {
+        case .ok(let b): failures = 0; return b
+        case .keyError: failures = 0; return nil
+        case .broken:
+            failures += 1
+            if failures >= 3 { reset(); retryAfter = Date().addingTimeInterval(1) }
+            return nil
+        }
     }
 
     /// 读一个键，返回 (数据类型, 数值)。读不到返回 nil。
@@ -58,7 +95,7 @@ enum SMCPower {
         var info = [UInt8](repeating: 0, count: structSize)
         put(&info, 0, fourCC(name))
         info[42] = cmdReadKeyInfo
-        guard let r1 = call(info), r1[40] == 0 else { return nil }
+        guard let r1 = payload(call(info)) else { return nil }
         let size = get(r1, 28)
         let type = str4(get(r1, 32))
 
@@ -66,7 +103,7 @@ enum SMCPower {
         put(&rd, 0, fourCC(name))
         put(&rd, 28, size)
         rd[42] = cmdReadBytes
-        guard let r2 = call(rd), r2[40] == 0 else { return nil }
+        guard let r2 = payload(call(rd)) else { return nil }
 
         let bytes = Array(r2[48..<(48 + max(4, Int(min(size, 32))))])
         switch type {
