@@ -19,17 +19,17 @@ add("nav_dl", "下载", "下載", "下載", "Download")
 add("foot_feedback", "反馈", "回報問題", "回報問題", "Issues")
 
 # ── Hero ──
-add("title", "PowerPulse — macOS 菜单栏工具 · 2.1.7",
-    "PowerPulse — macOS 選單列工具 · 2.1.7",
-    "PowerPulse — macOS 選單列工具 · 2.1.7",
-    "PowerPulse — a macOS menu bar utility · 2.1.7")
+add("title", "PowerPulse — macOS 菜单栏工具 · 2.1.8",
+    "PowerPulse — macOS 選單列工具 · 2.1.8",
+    "PowerPulse — macOS 選單列工具 · 2.1.8",
+    "PowerPulse — a macOS menu bar utility · 2.1.8")
 add("meta_desc",
     "每秒采样一次，把墙插输出、系统功耗、电池充电功率拆开显示。插上充电器那一刻，就知道这套充电套装到底跑了多少。",
     "每秒取樣一次，把牆插輸出、系統功耗、電池充電功率拆開顯示。插上充電器那一刻，就知道這套充電組合到底跑了多少。",
     "每秒取樣一次，將牆插輸出、系統功耗、電池充電功率分開顯示。插上充電器嗰一刻，就知呢套充電組合實際跑咗幾多。",
     "One sample a second: wall power, system draw and charge power shown apart. The moment you plug in, you can see what the whole setup is really pulling.")
-add("eyebrow", "macOS 菜单栏工具 · 2.1.7", "macOS 選單列工具 · 2.1.7",
-    "macOS 選單列工具 · 2.1.7", "macOS menu bar utility · 2.1.7")
+add("eyebrow", "macOS 菜单栏工具 · 2.1.8", "macOS 選單列工具 · 2.1.8",
+    "macOS 選單列工具 · 2.1.8", "macOS menu bar utility · 2.1.8")
 add("h1_1", "菜单栏里，", "選單列裡，", "選單列入面，", "Every watt,")
 add("h1_2", "看清每一瓦。", "看清每一瓦。", "每一瓦都睇得清。", "right in the menu bar.")
 add("hero_sub",
@@ -241,7 +241,7 @@ add("dl_cmd", "或一行装好，终端下载不带隔离标记，不会弹窗�
     "或一行裝好，終端機下載不帶隔離標記，不會彈窗：",
     "或者一行搞好，終端下載唔帶隔離標記，唔會彈窗：",
     "Or install it in one line — Terminal downloads carry no quarantine flag, so nothing pops up:")
-add("dl_btn", "下载 2.1.7", "下載 2.1.7", "下載 2.1.7", "Download 2.1.7")
+add("dl_btn", "下载 2.1.8", "下載 2.1.8", "下載 2.1.8", "Download 2.1.8")
 add("build_summary", "从源码构建", "從原始碼建置", "由原始碼建置", "Build from source")
 add("build_c1", "# 需要 macOS 14+ 与命令行工具", "# 需要 macOS 14+ 與命令列工具",
     "# 需要 macOS 14+ 同命令列工具", "# needs macOS 14+ and the command line tools")
