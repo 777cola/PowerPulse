@@ -168,6 +168,29 @@ cd PowerPulse &amp;&amp; ./build_app.sh
 })();
 </script>
 
+<!-- 导航跟随：滚到哪一节，导航对应项点亮（含页底判最后一节） -->
+<script>
+(function(){
+  var nav = document.querySelector('.nav');
+  var links = [].slice.call(document.querySelectorAll('.nav-links a'));
+  if (!links.length) return;
+  var secs = links.map(function(a){ return document.getElementById(a.getAttribute('href').slice(1)); });
+  function spy(){
+    var line = scrollY + (nav ? nav.offsetHeight : 62) + 80, best = -1;
+    for (var i = 0; i < secs.length; i++) {
+      var s = secs[i];
+      if (s && Math.round(s.getBoundingClientRect().top + scrollY) <= line) best = i;
+    }
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) best = secs.length - 1;
+    for (var j = 0; j < links.length; j++) links[j].classList.toggle('on', j === best);
+  }
+  addEventListener('scroll', spy, {passive:true});
+  addEventListener('resize', spy);
+  addEventListener('load', spy);
+  spy();
+})();
+</script>
+
 <!-- 语言切换：先播完胶囊展开动画，再跳转（三个语言是三张静态页） -->
 <script>
 (function(){
