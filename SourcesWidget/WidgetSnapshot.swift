@@ -47,8 +47,21 @@ struct WidgetSnapshot: Codable {
 
     static let widgetBundleID = "com.autumnpants.powerpulse.widget"
 
+    /// 正式签名带 App Group 时优先走系统共享容器；否则回退到小组件沙盒容器或 Application Support。
+    private static var appGroupURL: URL? {
+        guard let groupID = Bundle.main.infoDictionary?["PowerPulseAppGroup"] as? String,
+              !groupID.isEmpty,
+              let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupID) else {
+            return nil
+        }
+        let dir = base.appendingPathComponent("PowerPulse", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("widget.json")
+    }
+
     /// 小组件被沙盒围住，只能读自己的容器。主 app 没沙盒，可以直接往这个目录里写。
     static var fileURL: URL {
+        if let g = appGroupURL { return g }
         let sandbox = URL(fileURLWithPath: NSHomeDirectory())
             .appendingPathComponent("Library/Containers/\(widgetBundleID)/Data/Library/Application Support/PowerPulse", isDirectory: true)
         if FileManager.default.fileExists(atPath: sandbox.path) || !isSandboxed {
@@ -96,6 +109,7 @@ struct WidgetSnapshot: Codable {
     // 徽标/文案
     var symbolName: String {
         if !hasBattery { return "powerplug.fill" }
+        if charging && percent >= 100 && batteryW < 1 { return "battery.100" }
         if charging { return "battery.100.bolt" }
         if percent <= 20 { return "battery.25" }
         if percent <= 50 { return "battery.50" }
@@ -105,6 +119,7 @@ struct WidgetSnapshot: Codable {
 
     var stateText: String {
         if !hasBattery { return text.directPower }
+        if charging && percent >= 100 && batteryW < 1 { return text.full }
         if charging { return text.charging }
         if plugged && draining { return text.assisting }
         if plugged { return percent >= 99 ? text.full : text.pluggedIn }

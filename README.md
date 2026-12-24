@@ -54,20 +54,20 @@ curl -fsSL https://powerpulse.qijunhao.xyz/install.sh | bash
 
 | | 读数 | 含义 |
 |---|---|---|
-| **墙插** | `SystemPowerIn` | 充电器实际输进机器的功率 |
-| **系统** | `SystemLoad` | CPU / 屏幕 / 内存吃掉的 |
-| **电池** | `BatteryPower` | 充电时进电池，放电时出电池 |
+| **墙插** | SMC `PDTR`（`VD0R × ID0R` 实时 DC-in，回退 `SystemPowerIn` / `系统 + 电池`） | 充电器实际输进机器的功率 |
+| **系统** | 插电实时 `PDTR − B0W`（回退 `PSTR` / `SystemLoad`）；离电同电池输出 | CPU / 屏幕 / 内存等整机负载消耗的功率 |
+| **电池** | SMC `B0AC × B0AV`（1Hz 直接物理检流，回退 `PDTR − PSTR` / `BatteryData`） | 充电时进电池，放电或补电时出电池，满电静置为 0 |
 
-**墙插 ≈ 系统 + 电池。** 对不上，就是有地方在偷偷耗电。
+**墙插 = 系统 + 电池。** 墙插与电池直接取自 1Hz 物理检流（避开 SMC `PSTR` 约 1 秒的固件管线延迟与 IOKit 30–60 秒旧值），三路同系数平滑并带迟滞防抖，点击或负载波动不会乱跳色。
 
 ## 五个面板
 
 | 面板 | 回答什么 |
 |---|---|
-| **功率流** | 能量从哪来、到哪去。带子粗细跟着瓦数走：正常充电时充电器分成「系统 + 电池」两路；充电器带不动整机时，充电器和电池两路一起喂系统 |
-| **系统监控** | CPU / GPU / 内存占用，5 分钟功耗曲线，按能耗排序的进程榜 |
+| **功率流** | 能量从哪来、到哪去。带子与两侧节点等高对齐，实时拆开墙插、系统、电池三路瓦数；正常充电时分成「系统 + 电池」两路，充电器带不动时和电池一起喂系统 |
+| **系统监控** | CPU / GPU / 内存压力，电池健康 / 循环 / 温度，5 分钟功耗曲线，以及按 `.app` 聚合的耗电排行 |
 | **充电历史** | 最近一次充进去多少 Wh、近 7 天每天多少、导出 CSV |
-| **充电器** | 协商到几伏几安、支持哪些 PD 档位、为什么没跑满 |
+| **充电器** | 实时输出负载、电压/电流/协商上限三栏、PD 档位列表与跑不满原因诊断 |
 | **设置** | 采样间隔、历史保留、通知阈值、菜单栏显示、语言 |
 
 <table>
@@ -165,9 +165,10 @@ open PowerPulse.app
 
 | 数据 | 来源 |
 |---|---|
-| 电池功率、电压电流、循环次数、温度 | IOKit `AppleSmartBattery`（温度在 `AppleSmartBatteryPack.BatteryData`） |
+| 墙插功率 | AppleSMC `PDTR`（`VD0R × ID0R` 实时 DC-in），回退 `SystemPowerIn` / `系统 + 电池` |
+| 电池功率、电压电流、循环次数、温度 | 1Hz SMC `B0AC × B0AV` 直接物理检流（回退 `PDTR − PSTR` / `AppleSmartBattery` 的 `BatteryData.BatteryPower` / `Amperage × Voltage`；温度在 `AppleSmartBatteryPack.BatteryData`） |
 | 充电器协商功率、PD 档位、厂商型号 | `AdapterDetails`、`UsbHvcMenu` |
-| 整机功率（台式机） | AppleSMC `PSTR` / `PDTR` |
+| 系统 / 整机功率 | 笔记本插电取实时 `PDTR − B0W`（避开 `PSTR` 1 秒管线延迟，无 `B0W` 时回退 `PSTR` / `SystemLoad`）；台式机取 `PSTR` / `PDTR` |
 | 进程能耗 | `rusage_info_v6` 的 `ri_energy_nj` 差分，不需要 root |
 | 系统负载 | `host_statistics` / `IOAccelerator` |
 
@@ -182,20 +183,31 @@ open PowerPulse.app
 
 ```
 Sources/
-  main.swift         状态栏、弹窗控制器、程序入口
-  Support.swift      三语文案、设置、设计常量
-  Power.swift        IOKit 采样、电池 / 充电器模型
-  SMCPower.swift     台式机整机功率（AppleSMC）
-  History.swift      SQLite 存储、会话统计、CSV 导出
-  Services.swift     通知、开机自启、更新检查、插拔监听
-  Widgets.swift      指标卡、TabBar、布局工具
-  FlowView.swift     功率流图示（静态层缓存 + 30fps 动画层）
-  Charts.swift       折线图、柱状图
-  Panels.swift       五个面板
-  WidgetBridge.swift 小组件快照推送
+  main.swift                应用生命周期编排与 CLI 入口
+  DesignSystem.swift        设计常量、同心圆角公式与超椭圆路径
+  Localization.swift        简体 / 繁體 / English 三语文案与格式化
+  Settings.swift            UserDefaults 持久化与通知名
+  Models.swift              PowerSnapshot / AdapterInfo / TelemetrySnapshot 模型
+  PowerMath.swift           纯函数功率守恒、平滑、电量与进程能耗聚合
+  SMCPower.swift            AppleSMC 1Hz 功率读取（PDTR / PSTR / B0AC×B0AV）
+  Sampler.swift             统一单队列采样器与 5 分钟环形缓冲
+  History.swift             SQLite + WAL 存储、异步会话统计、CSV 导出
+  Services.swift            通知迟滞、开机自启、更新检查、插拔监听
+  WidgetBridge.swift        小组件快照节流推送
+  Components.swift          同心连续圆角卡片、GroupedCard、StatusBadge、TabBar
+  Charts.swift              平滑折线图、7 天柱状图、进度条
+  FlowView.swift            功率流图示（静态层缓存 + 30fps 粒子层 + 减弱动态适配）
+  PanelNow.swift            功率流首页（可点按充电器条 + 插电/离电/台式机动态高度）
+  PanelMonitor.swift        系统监控页（负载与内存压力、电池健康/循环/温度、5 分钟曲线、应用级耗电排行）
+  PanelHistory.swift        充电历史页（含进行中状态标记与异步 CSV 导出）
+  PanelAdapter.swift        充电器体检页（实时负载 Hero、实时电压/电流/协商上限三卡、高亮当前 PD 档位）
+  PanelSettings.swift       设置页（系统设置风格分组卡片 + 登录项实时同步）
+  PopoverController.swift   弹窗骨架、外观强同步与键盘快捷键（1–5 / ⌘, / Esc）
+  StatusBarController.swift 菜单栏状态项与同心连续圆角电池图标
+  SelfTest.swift            全链路单元测试、离屏渲染与布局溢出巡检
 SourcesWidget/
-  WidgetSnapshot.swift   主程序与小组件共享的快照
-  PowerPulseWidget.swift WidgetKit 时间线与视图
+  WidgetSnapshot.swift      主程序与小组件共享的快照
+  PowerPulseWidget.swift    WidgetKit 时间线与视图
 ```
 
 主程序带一套离屏渲染和无界面测试，改 UI 时不用靠肉眼：
@@ -218,6 +230,7 @@ SourcesWidget/
 
 | 版本 | 内容 |
 |---|---|
+| **3.0.0** | 按职责拆分为 22 个模块并重构界面与取数：导航栏固定到顶部，切换面板平滑缩放、展开即聚焦单击直切，全量改用递进式同心圆角与连续曲率超椭圆，电池健康/循环/温度整合进系统监控，耗电排行按 `.app` 与常见系统服务归并并自动换算 `mW/W`，充电器页改用实时负载与实时电压/电流/协商上限三栏卡，低电量红标阈值改为 `< 10%`。同时修掉 2.1.8 及以前的四类问题（#2：低电量重复弹窗、英文切充电器页闪退、macOS 27 深浅色发白、耗电排行空白），并改为 1Hz SMC `PDTR` / `B0AC×B0AV` 直接检流加迟滞防抖，解决满电波动跳色与深色菜单栏离电图标发黑 |
 | **2.1.8** | 修长时间运行后瓦数卡在旧值（#1：充电器显示 8W、界面挂 22W、重启 App 才恢复）：SMC 的「上次好读数」原来无限沿用，现在只留 3 秒；句柄失效后不重开、首次打开失败还记成已打开，改成坏了自动关掉重开；后台待久了被 App Nap 压慢采样，加上唤醒重置与打开面板先真读一次 |
 | **2.1.7** | 修充电方向反了：插着电、电流明明往电池里灌，系统报 `IsCharging=0`，界面画成「电池输出」；墙插不再显示适配器合约值（19.6V×1.425A=27.9W，加不加负载都不动），改成「系统 + 电池」，三个数恒等；遥测 `BatteryPower` 的 uint64 回绕与负 `PSTR` 全部挡掉 |
 | **2.1.6** | 台式机也有功率流动画了：墙插 → 系统一条带动起来，跟笔记本同一套；「充电历史」「充电器」两个永远空的页不再显示，tab 栏只剩功率流 / 系统监控 / 设置 |
@@ -272,20 +285,20 @@ Three numbers that must add up:
 
 | | Reading | Meaning |
 |---|---|---|
-| **Wall** | `SystemPowerIn` | what the charger actually delivers |
-| **System** | `SystemLoad` | what the machine consumes |
-| **Battery** | `BatteryPower` | in while charging, out while discharging |
+| **Wall** | SMC `PDTR` (`VD0R × ID0R` real-time DC-in, fallback `SystemPowerIn` / `System + Battery`) | what the charger actually delivers into the machine |
+| **System** | Real-time `PDTR − B0W` when plugged in (fallback `PSTR` / `SystemLoad`); equals battery draw unplugged | what CPU / display / memory consume |
+| **Battery** | 1Hz SMC `B0AC × B0AV` direct shunt reading (fallback `PDTR − PSTR` / `BatteryData`) | in while charging, out while discharging / supplementing, exact 0 when full |
 
-**Wall ≈ System + Battery.** When it doesn't, something is leaking.
+**Wall = System + Battery.** Both wall and battery come from direct 1Hz shunts (avoiding SMC `PSTR`'s ~1s firmware pipeline lag and 30–60s IOKit polling) with shared linear smoothing and state hysteresis, so load spikes never cause false color flips.
 
 ### Panels
 
 | Panel | Answers |
 |---|---|
-| **Power Flow** | Where energy goes; band thickness follows wattage. Charging splits into system + battery; if the charger can't keep up, charger and battery feed the system together |
-| **System** | CPU / GPU / memory, a 5-minute power curve, energy-ranked process list |
+| **Power Flow** | Where energy goes; flush bands aligned with nodes show wall, system, and battery watts in real time |
+| **System** | CPU / GPU / memory pressure, battery health / cycles / temperature, 5-minute power curve, and app-grouped energy ranking |
 | **History** | Last session's Wh, 7-day bars, CSV export |
-| **Adapter** | Negotiated volts/amps, PD capability table, and why it isn't maxed out |
+| **Adapter** | Live output load %, live voltage / current / negotiated cap cards, PD tier list, and slow-charge verdict |
 | **Settings** | Sampling interval, retention, alerts, menu bar style, language |
 
 Beyond "charging", the Adapter panel reads the charger's own registers: negotiated `20V × 2.6A`, the full PDO table from `UsbHvcMenu`, and a verdict when power is below expectation — trickle, thermal, slow-charge reason. Cable e-marker isn't exposed by macOS, so cable quality can only be inferred.

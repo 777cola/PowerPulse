@@ -1,11 +1,6 @@
 import AppKit
 
-/// 功率流动画视图。
-/// 三个节点串一条带：左节点(源) — 带 — 右节点(目标)。
-///
-/// 性能结构（重要）：静态部分（节点卡片、带子渐变、胶囊、文字、箭头）只在数据或尺寸变化时
-/// 渲染进一张缓存的 NSImage；每帧只重画会动的点阵和扫光。否则 30fps 下每秒要重排 30 次文字、
-/// 重建 30 次 SF Symbol 位图，主线程会被吃满、动画看起来就是"卡"。
+/// 功率流动画视图：静态层位图缓存 + 30fps 轻量动态粒子层 + 系统「减弱动态效果」适配。
 final class FlowView: NSView {
     var snapshot = PowerSnapshot()
     var adapter: AdapterInfo?
@@ -19,31 +14,30 @@ final class FlowView: NSView {
     private var renderingCache = false
 
     private let nodeW: CGFloat = 46
-    private let gap: CGFloat = 9          // 节点与带之间的缝隙
-    private let minBand: CGFloat = 22     // 带子最低高度，保证胶囊放得下
-    private let maxBand: CGFloat = 56
-    private let bandGap: CGFloat = 12     // 两条带之间的间距
+    private let nodeH: CGFloat = 46
+    private let gap: CGFloat = 9
+    private let bandGap: CGFloat = 10
 
-    /// 一帧要动的带子
     private struct Band {
         let centerY: CGFloat
         let height: CGFloat
         let color: NSColor
-        let moving: Bool        // 未充电的空态带不画点
+        let moving: Bool
         let sweep: Bool
+        let capsuleHalfW: CGFloat
     }
     private var bands: [Band] = []
 
     override var isFlipped: Bool { true }
-    override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: 160) }
+    override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: 130) }
 
     // MARK: - 动画
 
     func startAnimating() {
         guard timer == nil else { return }
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
         lastTick = CACurrentMediaTime()
         let t = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in self?.tick() }
-        // .common：窗口拖动、菜单跟踪时默认 mode 会被停掉，动画就"卡住一下"
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }
@@ -55,8 +49,12 @@ final class FlowView: NSView {
 
     private func tick() {
         guard window != nil, !isHiddenOrHasHiddenAncestor else { return }
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            stopAnimating()
+            needsDisplay = true
+            return
+        }
         let now = CACurrentMediaTime()
-        // 按真实时间推进：主线程被采样/刷新占用时掉帧，但速度不变（不会忽快忽慢）
         let dt = min(now - lastTick, 0.25)
         lastTick = now
         let w = max(snapshot.hasBattery ? (snapshot.isPluggedIn ? snapshot.wallW : snapshot.batteryW)
@@ -69,15 +67,15 @@ final class FlowView: NSView {
     func update(_ s: PowerSnapshot, _ a: AdapterInfo?) {
         let changed = s.isPluggedIn != snapshot.isPluggedIn
             || s.isCharging != snapshot.isCharging
-            || s.wallW != snapshot.wallW
-            || s.systemUsageW != snapshot.systemUsageW
-            || s.batteryChargeW != snapshot.batteryChargeW
-            || s.batteryW != snapshot.batteryW
+            || abs(s.wallW - snapshot.wallW) >= 0.05
+            || abs(s.systemUsageW - snapshot.systemUsageW) >= 0.05
+            || abs(s.batteryChargeW - snapshot.batteryChargeW) >= 0.05
+            || abs(s.batteryW - snapshot.batteryW) >= 0.05
             || s.batteryDraining != snapshot.batteryDraining
             || s.percent != snapshot.percent
             || s.timeToFull != snapshot.timeToFull
             || s.timeToEmpty != snapshot.timeToEmpty
-            || s.desktopW != snapshot.desktopW
+            || abs(s.desktopW - snapshot.desktopW) >= 0.05
             || s.hasBattery != snapshot.hasBattery
             || a?.negotiatedW != adapter?.negotiatedW
         snapshot = s
@@ -104,8 +102,7 @@ final class FlowView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         guard bounds.width > 120, bounds.height > 40 else { return }
-        computeGeometry()
-        if renderingCache {           // 正在抓缓存：只画静态层
+        if renderingCache {
             if !snapshot.hasBattery {
                 drawMainsBody()
             } else {
@@ -119,113 +116,123 @@ final class FlowView: NSView {
         }
 
         let key = bodySignature()
-        if bodyImage == nil || key != bodyKey {
+        if bodyImage == nil || key != bodyKey || bands.isEmpty {
+            computeGeometry()
             bodyImage = renderBody()
             bodyKey = key
         }
-        // 位图贴回时不能做插值：视图高度常常是 132.5 这种半像素，
-        // 一重采样，胶囊里 13pt 的 8 就会糊成 3（真发生过）。
         NSGraphicsContext.current?.imageInterpolation = .none
         bodyImage?.draw(in: bounds.integral, from: .zero, operation: .sourceOver, fraction: 1,
                         respectFlipped: true, hints: nil)
 
-        drawMotion()
+        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            drawMotion()
+        }
     }
 
-    /// 数据签名：任何影响静态画面的值变了才重渲染
     private func bodySignature() -> String {
         let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        let w1 = String(format: "%.1f", snapshot.wallW)
+        let s1 = String(format: "%.1f", snapshot.systemUsageW)
+        let c1 = String(format: "%.1f", snapshot.batteryChargeW)
+        let b1 = String(format: "%.1f", snapshot.batteryW)
+        let d1 = String(format: "%.1f", snapshot.desktopW)
         return "\(dark)|\(Int(bounds.width))x\(Int(bounds.height))|\(snapshot.isPluggedIn)|\(snapshot.isCharging)"
-            + "|\(snapshot.wallW)|\(snapshot.systemUsageW)|\(snapshot.batteryChargeW)|\(snapshot.batteryW)"
-            + "|\(snapshot.percent)|\(snapshot.timeToFull)|\(snapshot.timeToEmpty)|\(Settings.shared.lang.rawValue)"
-            + "|\(snapshot.hasBattery)|\(snapshot.desktopW)"
+            + "|\(w1)|\(s1)|\(c1)|\(b1)|\(snapshot.percent)|\(snapshot.timeToFull)|\(snapshot.timeToEmpty)"
+            + "|\(Settings.shared.lang.rawValue)|\(snapshot.hasBattery)|\(d1)|\(snapshot.batteryDraining)"
     }
 
-    /// 把静态层抓成位图。用 NSView.cacheDisplay 而不是手算 CTM：
-    /// 方向和 backing scale 都由 AppKit 处理，避免"文字倒过来/整体镜像"这类翻转错误。
     private func renderBody() -> NSImage {
         let img = NSImage(size: bounds.size)
         guard let rep = bitmapImageRepForCachingDisplay(in: bounds) else { return img }
         renderingCache = true
-        cacheDisplay(in: bounds, to: rep)
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            self.cacheDisplay(in: self.bounds, to: rep)
+        }
         renderingCache = false
         img.addRepresentation(rep)
         return img
     }
 
-    private func bandHeight(_ watts: Double) -> CGFloat {
-        // 用 0.7 次方做压缩：12W 和 32W 在视觉上要能看出粗细差别，
-        // 线性映射会被最小高度吃掉差量（两档只差 6pt）。
-        let t = CGFloat(pow(min(max(watts / 60.0, 0), 1), 0.7))
-        return minBand + (maxBand - minBand) * t
+    private func bandRadius(_ b: Band) -> CGFloat {
+        b.height >= 20 ? D.radius : b.height / 2
     }
 
     private var startX: CGFloat { nodeW + gap }
     private var endX: CGFloat { bounds.width - nodeW - gap }
     private var bandW: CGFloat { max(endX - startX, 1) }
 
+    private func capsuleHalfWidth(_ text: String) -> CGFloat {
+        (text.size(D.text(13, .semibold)).width + 20) / 2
+    }
+
     private func computeGeometry() {
         let h = bounds.height
+        let singleCenterY = max((h - 20) / 2, nodeH / 2 + 2)
         if !snapshot.hasBattery {
-            // 台式机：墙插直接喂整机，和"电池单独供电"是同一个形状，只是颜色是市电的紫
-            let wh = bandHeight(max(snapshot.desktopW, 0.1))
-            bands = [Band(centerY: h / 2, height: wh, color: D.purple, moving: true, sweep: true)]
+            let known = snapshot.desktopW > 0.2
+            let hw = known ? capsuleHalfWidth(String(format: "%.1f W", snapshot.desktopW)) : 0
+            bands = [Band(centerY: singleCenterY, height: nodeH, color: D.purple, moving: true, sweep: true, capsuleHalfW: hw)]
             return
         }
         if snapshot.flowMode == .supplementing {
-            // 两路进、一路出：上墙插、下电池，中间高度合到系统
-            let wallH = bandHeight(max(snapshot.wallW, 0.1))
-            let batH = bandHeight(max(snapshot.batteryW, 0.1))
-            let blockH = wallH + bandGap + batH
-            let top = (h - blockH) / 2
+            let spanH = nodeH * 2 + bandGap
+            let availH = max(h - 18, spanH)
+            let spanTop = max((availH - spanH) / 2, 2)
+            let wallY = spanTop + nodeH / 2
+            let batY = wallY + nodeH + bandGap
+            let wallHW = capsuleHalfWidth("\(String(format: "%.1f", max(snapshot.wallW, 0.1))) W")
+            let batHW = capsuleHalfWidth("\(String(format: "%.1f", max(snapshot.batteryW, 0.1))) W")
             bands = [
-                Band(centerY: top + wallH / 2, height: wallH, color: D.purple, moving: true, sweep: true),
-                Band(centerY: top + wallH + bandGap + batH / 2, height: batH,
-                     color: D.orange, moving: true, sweep: true),
+                Band(centerY: wallY, height: nodeH, color: D.purple, moving: true, sweep: true, capsuleHalfW: wallHW),
+                Band(centerY: batY, height: nodeH, color: D.orange, moving: true, sweep: true, capsuleHalfW: batHW),
             ]
             return
         }
         if snapshot.isPluggedIn {
             let sysW = max(snapshot.systemUsageW, 0.1)
             let chgW = max(snapshot.batteryChargeW, 0.1)
-            let sysH = bandHeight(sysW)
-            let chgH = bandHeight(chgW)
-            let blockH = sysH + bandGap + chgH
-            let top = (h - blockH) / 2
-            let sysY = top + sysH / 2
-            let batY = top + sysH + bandGap + chgH / 2
-            let charging = snapshot.isCharging && chgW > 0.3
+            let charging = snapshot.isCharging && !snapshot.isTrickleFull && chgW > 0.3
+            let batH: CGFloat = charging ? nodeH : 6
+            let spanH = nodeH * 2 + bandGap
+            let availH = max(h - 18, spanH)
+            let spanTop = max((availH - spanH) / 2, 2)
+            let sysY = spanTop + nodeH / 2
+            let batY = sysY + nodeH + bandGap
+            let sysHW = capsuleHalfWidth("\(String(format: "%.1f", sysW)) W")
+            let chgHW = charging ? capsuleHalfWidth("\(String(format: "%.1f", chgW)) W") : 0
             bands = [
-                Band(centerY: sysY, height: sysH, color: D.blue, moving: true, sweep: true),
-                Band(centerY: batY, height: charging ? chgH : 6, color: charging ? D.green : D.tertiary,
-                     moving: charging, sweep: charging),
+                Band(centerY: sysY, height: nodeH, color: D.blue, moving: true, sweep: true, capsuleHalfW: sysHW),
+                Band(centerY: batY, height: batH, color: charging ? D.green : D.tertiary,
+                     moving: charging, sweep: charging, capsuleHalfW: chgHW),
             ]
         } else {
-            let bh = bandHeight(max(snapshot.batteryW, 0.1))
-            bands = [Band(centerY: h / 2, height: bh, color: D.orange, moving: true, sweep: true)]
+            let batHW = capsuleHalfWidth("\(String(format: "%.1f", max(snapshot.batteryW, 0.1))) W")
+            bands = [Band(centerY: singleCenterY, height: nodeH, color: D.orange, moving: true, sweep: true, capsuleHalfW: batHW)]
         }
     }
 
     // MARK: 静态层
 
     private func drawPluggedBody() {
-        let h = bounds.height
         let sysW = max(snapshot.systemUsageW, 0.1)
         let chgW = max(snapshot.batteryChargeW, 0.1)
-        let charging = snapshot.isCharging && chgW > 0.3
+        let charging = snapshot.isCharging && !snapshot.isTrickleFull && chgW > 0.3
         let sysY = bands[0].centerY
         let batY = bands[1].centerY
-        let blockH = bands[0].height + bandGap + bands[1].height
-        let top = (h - blockH) / 2
+        let sysNodeH = max(bands[0].height, 46)
+        let batNodeH = max(bands[1].height, 46)
+        let spanTop = sysY - sysNodeH / 2
+        let spanBottom = batY + batNodeH / 2
 
         for b in bands { drawBandBody(b) }
 
-        drawNode(x: 0, centerY: h / 2, height: max(blockH, 46),
-                 symbol: "powerplug.fill", value: String(format: "%.1f W", snapshot.wallW), color: D.label)
-        drawNode(x: bounds.width - nodeW, centerY: sysY, height: max(bands[0].height, 46),
+        drawNode(x: 0, centerY: (spanTop + spanBottom) / 2, height: max(spanBottom - spanTop, 46),
+                 symbol: "powerplug.fill", value: String(format: "%.1f W", snapshot.wallW), color: D.purple)
+        drawNode(x: bounds.width - nodeW, centerY: sysY, height: sysNodeH,
                  symbol: "desktopcomputer", value: S.system.v(Settings.shared.lang), color: D.blue)
         if charging {
-            drawNode(x: bounds.width - nodeW, centerY: batY, height: max(bands[1].height, 46),
+            drawNode(x: bounds.width - nodeW, centerY: batY, height: batNodeH,
                      symbol: "battery.100.bolt", value: S.charge.v(Settings.shared.lang), color: D.green)
             drawCapsule("\(String(format: "%.1f", chgW)) W", centerY: batY, bandHeight: bands[1].height, color: D.green)
         } else {
@@ -236,30 +243,30 @@ final class FlowView: NSView {
 
         let tail: String
         let lang = Settings.shared.lang
-        if snapshot.percent >= 100 {
-            // 满了还写"预计充满"就是自相矛盾
+        if snapshot.percent >= 100 || (!charging && snapshot.percent >= 99) {
             tail = S.full.v(lang)
-        } else if charging, snapshot.timeToFull > 0, snapshot.timeToFull < 1440 {
-            // 65535 是系统"算不出"的哨兵值，不能排成 1092:15
+        } else if !charging {
+            tail = S.plugged.v(lang)
+        } else if snapshot.timeToFull > 0, snapshot.timeToFull < 1440 {
             tail = "\(S.toFull.v(lang)) \(fmtClock(snapshot.timeToFull, lang))"
         } else {
             tail = S.charging.v(lang)
         }
-        drawCaption(below: top + blockH + 8, text: tail)
+        drawCaption(below: spanBottom + 6, text: tail)
     }
 
-    /// 插着电但充电器不够：墙插和电池两路一起喂系统
     private func drawSupplementBody() {
         let lang = Settings.shared.lang
         let wallBand = bands[0]
         let batBand = bands[1]
-        let blockH = wallBand.height + bandGap + batBand.height
-        let top = (bounds.height - blockH) / 2
-        let midY = bounds.height / 2
+        let wallNodeH = max(wallBand.height, 46)
+        let batNodeH = max(batBand.height, 46)
+        let spanTop = wallBand.centerY - wallNodeH / 2
+        let spanBottom = batBand.centerY + batNodeH / 2
+        let midY = (spanTop + spanBottom) / 2
 
         for b in bands { drawBandBody(b) }
 
-        // 汇流：两根带子各画一条弧线收进系统节点，比直角的 T 形接线顺眼
         let nodeLeft = bounds.width - nodeW
         D.blue.withAlphaComponent(0.5).setStroke()
         for band in bands {
@@ -273,11 +280,11 @@ final class FlowView: NSView {
             merge.stroke()
         }
 
-        drawNode(x: 0, centerY: wallBand.centerY, height: max(wallBand.height, 46),
+        drawNode(x: 0, centerY: wallBand.centerY, height: wallNodeH,
                  symbol: "powerplug.fill", value: String(format: "%.1f W", snapshot.wallW), color: D.purple)
-        drawNode(x: 0, centerY: batBand.centerY, height: max(batBand.height, 46),
+        drawNode(x: 0, centerY: batBand.centerY, height: batNodeH,
                  symbol: "battery.50", value: String(format: "%.1f W", snapshot.batteryW), color: D.orange)
-        drawNode(x: bounds.width - nodeW, centerY: midY, height: max(blockH, 46),
+        drawNode(x: bounds.width - nodeW, centerY: midY, height: max(spanBottom - spanTop, 46),
                  symbol: "desktopcomputer", value: String(format: "%.1f W", snapshot.systemUsageW), color: D.blue)
 
         drawCapsule("\(String(format: "%.1f", max(snapshot.wallW, 0.1))) W",
@@ -285,45 +292,45 @@ final class FlowView: NSView {
         drawCapsule("\(String(format: "%.1f", max(snapshot.batteryW, 0.1))) W",
                     centerY: batBand.centerY, bandHeight: batBand.height, color: D.orange)
 
-        drawCaption(below: top + blockH + 8, text: S.supplement.v(lang))
+        drawCaption(below: spanBottom + 6, text: S.supplement.v(lang))
     }
 
     private func drawBatteryOnlyBody() {
         let b = bands[0]
+        let nodeH = max(b.height, 46)
         drawBandBody(b)
-        drawNode(x: 0, centerY: b.centerY, height: max(b.height, 46),
+        drawNode(x: 0, centerY: b.centerY, height: nodeH,
                  symbol: "battery.75", value: String(format: "%.1f W", max(snapshot.batteryW, 0.1)), color: D.orange)
-        drawNode(x: bounds.width - nodeW, centerY: b.centerY, height: max(b.height, 46),
+        drawNode(x: bounds.width - nodeW, centerY: b.centerY, height: nodeH,
                  symbol: "desktopcomputer", value: S.system.v(Settings.shared.lang), color: D.orange)
         drawCapsule("\(String(format: "%.1f", max(snapshot.batteryW, 0.1))) W",
                     centerY: b.centerY, bandHeight: b.height, color: D.orange)
-        drawCaption(below: b.centerY + b.height / 2 + 7,
+        drawCaption(below: b.centerY + nodeH / 2 + 8,
                     text: "\(S.remaining.v(Settings.shared.lang)) \(fmtClock(snapshot.timeToEmpty))")
     }
 
-    /// 台式机：左边墙插、右边系统，中间一条带动起来
     private func drawMainsBody() {
         let b = bands[0]
-        let known = snapshot.desktopW > 0.5
+        let nodeH = max(b.height, 46)
+        let known = snapshot.desktopW > 0.2
         let w = max(snapshot.desktopW, 0.1)
         let text = known ? String(format: "%.1f W", w) : "—"
         drawBandBody(b)
-        drawNode(x: 0, centerY: b.centerY, height: max(b.height, 46),
+        drawNode(x: 0, centerY: b.centerY, height: nodeH,
                  symbol: "powerplug.fill", value: text, color: D.purple)
-        drawNode(x: bounds.width - nodeW, centerY: b.centerY, height: max(b.height, 46),
+        drawNode(x: bounds.width - nodeW, centerY: b.centerY, height: nodeH,
                  symbol: "desktopcomputer", value: S.system.v(Settings.shared.lang), color: D.purple)
         if known { drawCapsule(text, centerY: b.centerY, bandHeight: b.height, color: D.purple) }
-        drawCaption(below: b.centerY + b.height / 2 + 7, text: S.mainsShort.v(Settings.shared.lang))
+        drawCaption(below: b.centerY + nodeH / 2 + 8, text: S.mainsShort.v(Settings.shared.lang))
     }
 
     private func bandRect(_ b: Band) -> NSRect {
         NSRect(x: startX, y: b.centerY - b.height / 2, width: bandW, height: b.height)
     }
 
-    /// 带子本体：渐变 + 描边 + 方向箭头（静态）
     private func drawBandBody(_ b: Band) {
         let rect = bandRect(b)
-        let path = NSBezierPath(roundedRect: rect, xRadius: b.height / 2, yRadius: b.height / 2)
+        let path = NSBezierPath.continuousRoundedRect(rect, radius: bandRadius(b))
         let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         let a1: CGFloat = isDark ? 0.20 : 0.16
         let a2: CGFloat = isDark ? 0.46 : 0.38
@@ -333,22 +340,8 @@ final class FlowView: NSView {
         b.color.withAlphaComponent(isDark ? 0.30 : 0.42).setStroke()
         path.lineWidth = 0.5
         path.stroke()
-
-        guard b.height > 12 else { return }
-        let arrowH = min(b.height * 0.42, 12)
-        let ax = endX - 9
-        let arrow = NSBezierPath()
-        arrow.move(to: NSPoint(x: ax - 4, y: b.centerY - arrowH / 2))
-        arrow.line(to: NSPoint(x: ax + 3, y: b.centerY))
-        arrow.line(to: NSPoint(x: ax - 4, y: b.centerY + arrowH / 2))
-        arrow.lineWidth = 1.6
-        arrow.lineCapStyle = .round
-        arrow.lineJoinStyle = .round
-        b.color.withAlphaComponent(0.85).setStroke()
-        arrow.stroke()
     }
 
-    /// 动画层：只有点和扫光，每帧重画
     private func drawMotion() {
         for b in bands {
             guard b.height > 12 else { continue }
@@ -357,9 +350,11 @@ final class FlowView: NSView {
             if b.moving {
                 let n = 6
                 let d: CGFloat = 3.2
+                let midX = (startX + endX) / 2
                 for i in 0..<n {
                     let t = (CGFloat(i) / CGFloat(n) + phase).truncatingRemainder(dividingBy: 1)
                     let x = startX + 14 + (bandW - 28) * t
+                    if b.capsuleHalfW > 0 && abs(x - midX) <= b.capsuleHalfW + d { continue }
                     let alpha = sin(t * .pi) * 0.65 + 0.25
                     b.color.withAlphaComponent(alpha).setFill()
                     NSBezierPath(ovalIn: NSRect(x: x - d / 2, y: b.centerY - d / 2, width: d, height: d)).fill()
@@ -368,7 +363,7 @@ final class FlowView: NSView {
 
             guard b.sweep else { continue }
             NSGraphicsContext.saveGraphicsState()
-            NSBezierPath(roundedRect: rect, xRadius: b.height / 2, yRadius: b.height / 2).addClip()
+            NSBezierPath.continuousRoundedRect(rect, radius: bandRadius(b)).addClip()
             let hx = startX + bandW * phase
             NSGradient(colors: [b.color.withAlphaComponent(0),
                                 b.color.withAlphaComponent(0.14),
@@ -379,23 +374,20 @@ final class FlowView: NSView {
         }
     }
 
-    /// 带子下方的一行小字（预计时间），顺便把竖向留白填掉
     private func drawCaption(below y: CGFloat, text: String) {
         let font = D.text(10)
         let size = text.size(font)
-        // 视图比内容矮时贴底画，而不是整行丢掉
         let yy = min(y, bounds.height - size.height - 1)
         guard yy >= 0 else { return }
         text.draw(at: NSPoint(x: (bounds.midX - size.width / 2).rounded(), y: yy.rounded()),
                   withAttributes: [.font: font, .foregroundColor: D.secondary])
     }
 
-    /// 两端统一的节点卡片：图标在上、文字在下，整体垂直居中
     private func drawNode(x: CGFloat, centerY: CGFloat, height: CGFloat,
                           symbol: String, value: String, color: NSColor) {
         let rect = NSRect(x: x, y: centerY - height / 2, width: nodeW, height: height)
         D.cardFill.setFill()
-        let path = NSBezierPath(roundedRect: rect, xRadius: 9, yRadius: 9)
+        let path = NSBezierPath.continuousRoundedRect(rect, radius: D.radius)
         path.fill()
         D.cardLine.setStroke()
         path.lineWidth = 0.5
@@ -416,17 +408,17 @@ final class FlowView: NSView {
         value.draw(at: np, withAttributes: [.font: font, .foregroundColor: D.secondary])
     }
 
-    /// 数字胶囊：高度跟着带子走但永远留 5pt 余量，保证"嵌在带子里"
     private func drawCapsule(_ text: String, centerY: CGFloat, bandHeight: CGFloat, color: NSColor) {
         let font = D.text(13, .semibold)
         let size = text.size(font)
-        let capH = min(size.height + 8, bandHeight - 3)
+        let capH: CGFloat = min(size.height + 8, max(bandHeight - 16, 22))
         let capW = size.width + 20
         let rect = NSRect(x: (startX + endX) / 2 - capW / 2, y: centerY - capH / 2, width: capW, height: capH)
+        let innerR = D.innerRadius(outer: D.radius, padding: (bandHeight - capH) / 2, min: 6)
         color.withAlphaComponent(0.95).setFill()
-        let capPath = NSBezierPath(roundedRect: rect, xRadius: capH / 2, yRadius: capH / 2)
+        let capPath = NSBezierPath.continuousRoundedRect(rect, radius: innerR)
         capPath.fill()
-        NSColor.white.withAlphaComponent(0.18).setStroke()
+        NSColor.white.withAlphaComponent(0.20).setStroke()
         capPath.lineWidth = 0.5
         capPath.stroke()
         let tp = NSPoint(x: (rect.midX - size.width / 2).rounded(),

@@ -4,206 +4,441 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>PowerPulse — macOS 選單列工具 · 2.1.8</title>
-<meta name="description" content="每秒取樣一次，把壁插輸出、系統功耗、電池充電功率拆開顯示。插上充電器那一刻，就知道這套充電組合到底跑了多少。">
-<meta property="og:title" content="PowerPulse — macOS 選單列工具 · 2.1.8">
-<meta property="og:description" content="每秒取樣一次，把壁插輸出、系統功耗、電池充電功率拆開顯示。插上充電器那一刻，就知道這套充電組合到底跑了多少。">
+<title>PowerPulse 3.0.0 · macOS 選單列電源監控</title>
+<meta name="description" content="即時取樣，將壁插輸出、系統功耗和電池充放拆開顯示。">
+<meta property="og:title" content="PowerPulse 3.0.0 · macOS 選單列電源監控">
+<meta property="og:description" content="即時取樣，將壁插輸出、系統功耗和電池充放拆開顯示。">
 <meta property="og:image" content="https://powerpulse.qijunhao.xyz/img/og.png">
 <meta property="og:type" content="website">
 <link rel="icon" href="../img/favicon.png" sizes="32x32">
 <link rel="apple-touch-icon" href="../img/appicon.png">
-<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/site.css?v=300">
 </head>
 <body>
-<a class="skip" href="#panels">跳到主要內容</a>
+<a class="skip" href="#colors">跳到主要內容</a>
 
 <nav class="nav"><div class="wrap nav-in">
-  <a class="brand" href="../index.html"><img src="../img/appicon.png" alt=""><span>PowerPulse</span></a>
-  <div class="nav-links"><a href="#panels">面板</a><a href="#anatomy">解剖圖</a><a href="#features">特性</a><a href="#specs">實作</a></div>
+  <a class="brand" href="../index.html"><img src="../img/appicon.png" alt=""><span>PowerPulse</span><span class="brand-ver">3.0.0</span></a>
+  <div class="nav-links">
+    <a href="#colors">顏色說明</a>
+    <a href="#panels">五個面板</a>
+    <a href="#anatomy">解剖圖</a>
+    <a href="#specs">資料來源</a>
+  </div>
   <div class="nav-actions">
     <div class="lang"><a class="" href="../index.html" lang="zh-CN"><span class="abbr">简</span><span class="full"><span>简体中文</span></span></a><a class="on" href="index.html" lang="zh-Hant" aria-current="page"><span class="abbr">繁</span><span class="full"><span>繁體中文</span></span></a><a class="" href="../en/index.html" lang="en"><span class="abbr">EN</span><span class="full"><span>English</span></span></a></div>
-    <a class="btn btn-ghost nav-dl" href="https://github.com/777cola/PowerPulse/releases/latest">下載</a>
+    <a class="btn btn-ghost nav-dl" href="#download">下載</a>
   </div>
 </div></nav>
 
 <header class="wrap hero">
   <div>
-    <span class="eyebrow"><i class="dot"></i>macOS 選單列工具 · 2.1.8</span>
+    <span class="eyebrow"><i class="dot"></i>macOS 選單列工具 · 3.0.0</span>
     <h1><span class="ln">選單列裡，</span><span class="ln"><em>看清每一瓦。</em></span></h1>
-    <p class="hero-sub">每秒取樣一次，把壁插輸出、系統功耗、電池充電功率拆開顯示。插上充電器那一刻，就知道這套充電組合到底跑了多少。</p>
+    <p class="hero-sub">即時取樣，將壁插輸出、系統功耗和電池充放拆開顯示。</p>
     <div class="hero-cta">
-      <a class="btn btn-primary" href="https://github.com/777cola/PowerPulse/releases/latest">下載 macOS 版</a>
+      <a class="btn btn-primary" href="https://github.com/777cola/PowerPulse/releases/latest">下載 3.0.0</a>
       <a class="btn btn-ghost" href="https://github.com/777cola/PowerPulse">
-        <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
         檢視原始碼</a>
     </div>
-    <div class="chips"><span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 5"/></svg>MIT 開源</span><span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 5"/></svg>無帳號、不上傳</span><span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 5"/></svg>macOS 14+</span></div>
-  </div>
-  <div class="visual">
-    <div class="menubar">
-      <span class="apple"></span>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5.5 12.3a10 10 0 0 1 13 0"/><path d="M9 15.8a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1.1" fill="currentColor" stroke="none"/></svg>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="8" width="17" height="8" rx="2"/><path d="M21 11v2"/><rect x="4" y="10" width="12" height="4" rx="1" fill="currentColor" stroke="none"/></svg>
-      <span class="spacer"></span>
-      <img src="../img/statusitem.png" alt="PowerPulse menu bar item">
+    <div class="hero-metrics">
+      <div class="metric-tile"><b>1 Hz</b><span>每秒取樣</span></div>
+      <div class="metric-tile"><b>787 KB</b><span>無第三方相依</span></div>
+      <div class="metric-tile"><b>0.4%</b><span>常駐閒置 CPU</span></div>
     </div>
-    <div class="shot"><img src="../img/panel-flow-en.png" alt="PowerPulse power flow panel" width="640" height="932"></div>
-    <div class="caption"><span>即時 · 每秒取樣</span><span>Apple Silicon</span></div>
+  </div>
+  <div class="stage">
+    <div class="visual">
+      <div class="menubar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5.5 12.3a10 10 0 0 1 13 0"/><path d="M9 15.8a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1.1" fill="currentColor" stroke="none"/></svg>
+        <span class="spacer"></span>
+        <img src="../img/statusitem.png?v=300" alt="PowerPulse menu bar item" width="192" height="44">
+      </div>
+      <div class="shot"><img src="../img/panel-flow-en.png?v=300" alt="PowerPulse power flow panel" width="648" height="690"></div>
+    </div>
+    <div class="caption"><span>即時 · 壁插 = 系統 + 電池</span><span>Apple Silicon · macOS 14+</span></div>
   </div>
 </header>
 
 <main>
+<section class="sec" id="colors"><div class="wrap">
+  <div class="sec-head">
+    <span class="num">01</span>
+    <div>
+      <h2>選單列與功率流的顏色說明</h2>
+      <p>不用打開面板，看選單列裡電池圖示的顏色就能判斷目前的供電狀態。</p>
+    </div>
+  </div>
+
+  <div class="color-shell" id="colorShell" data-bar="dark">
+    <div class="color-bar-head">
+      <div>
+        <h3>選單列電池五種顏色</h3>
+        <p>點擊右側切換深色和淺色選單列背景，直接看離電圖示的黑白適配效果。</p>
+      </div>
+      <div class="bar-mode" role="group" aria-label="Menu bar appearance">
+        <button type="button" class="on" data-bar-set="dark">深色選單列</button>
+        <button type="button" data-bar-set="light">淺色選單列</button>
+      </div>
+    </div>
+
+    <div class="color-grid">
+      <!-- 1. 绿色充电 -->
+      <article class="c-card">
+        <div class="mb-preview" aria-hidden="true">
+          <span>87%</span>
+          <svg class="mb-bat" width="26" height="13" viewBox="0 0 26 13" fill="none">
+            <rect x="0.6" y="0.6" width="20.8" height="11.8" rx="3.2" stroke="#22c55e" stroke-width="1"/>
+            <rect x="22.6" y="3.75" width="2.4" height="5.5" rx="1.1" fill="#22c55e"/>
+            <rect x="1.8" y="1.8" width="15.8" height="9.4" rx="1.6" fill="#22c55e"/>
+            <path d="M7.5 11.2 L13.8 7.6 L9.2 6.8 L15.0 2.4" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>52W</span>
+        </div>
+        <div class="c-meta"><span class="c-dot green"></span><h4>綠色加閃電</h4></div>
+        <span class="c-tag green">正在充電</span>
+        <p>插著電源且電量未滿，電流確實往電池裡充，圖示中間帶一根白色閃電，右側顯示壁插的即時取電功率。</p>
+      </article>
+
+      <!-- 2. 紫色插电直供 / 满电 -->
+      <article class="c-card">
+        <div class="mb-preview" aria-hidden="true">
+          <span>100%</span>
+          <svg class="mb-bat" width="26" height="13" viewBox="0 0 26 13" fill="none">
+            <rect x="0.6" y="0.6" width="20.8" height="11.8" rx="3.2" stroke="#a855f7" stroke-width="1"/>
+            <rect x="22.6" y="3.75" width="2.4" height="5.5" rx="1.1" fill="#a855f7"/>
+            <rect x="1.8" y="1.8" width="18.4" height="9.4" rx="1.6" fill="#a855f7"/>
+          </svg>
+          <span>11W</span>
+        </div>
+        <div class="c-meta"><span class="c-dot purple"></span><h4>紫色</h4></div>
+        <span class="c-tag purple">插電直供 / 已充滿</span>
+        <p>充到 100% 進入涓流維護，或者是系統開啟最佳化電池充電暫停充入，整機完全由壁插供電，電池本身靜置在 0 W。</p>
+      </article>
+
+      <!-- 3. 橙色电池补充供电 -->
+      <article class="c-card">
+        <div class="mb-preview" aria-hidden="true">
+          <span>73%</span>
+          <svg class="mb-bat" width="26" height="13" viewBox="0 0 26 13" fill="none">
+            <rect x="0.6" y="0.6" width="20.8" height="11.8" rx="3.2" stroke="#f97316" stroke-width="1"/>
+            <rect x="22.6" y="3.75" width="2.4" height="5.5" rx="1.1" fill="#f97316"/>
+            <rect x="1.8" y="1.8" width="13.4" height="9.4" rx="1.6" fill="#f97316"/>
+          </svg>
+          <span>16W</span>
+        </div>
+        <div class="c-meta"><span class="c-dot orange"></span><h4>橙色</h4></div>
+        <span class="c-tag orange">電池補充供電</span>
+        <p>插著充電器但是輸出不夠整機負載，像是用 18 W 或者 30 W 充電頭跑高負載時，電池會反向放電一起補上缺口。</p>
+      </article>
+
+      <!-- 4. 白色 / 黑色离电自适应 -->
+      <article class="c-card">
+        <div class="mb-preview" aria-hidden="true">
+          <span>64%</span>
+          <svg class="mb-bat bat-adapt" width="26" height="13" viewBox="0 0 26 13" fill="none">
+            <rect x="0.6" y="0.6" width="20.8" height="11.8" rx="3.2" stroke="currentColor" stroke-width="1"/>
+            <rect x="22.6" y="3.75" width="2.4" height="5.5" rx="1.1" fill="currentColor"/>
+            <rect x="1.8" y="1.8" width="11.8" height="9.4" rx="1.6" fill="currentColor"/>
+          </svg>
+          <span>10W</span>
+        </div>
+        <div class="c-meta"><span class="c-dot adapt"></span><h4>白色 / 黑色</h4></div>
+        <span class="c-tag adapt">離電正常 · ≥ 10%</span>
+        <p>拔電使用且電量在 10% 及以上，圖示會跟著選單列明暗自動切換，深色背景顯示白色，淺色背景顯示黑色，右側顯示整機放電功率。</p>
+      </article>
+
+      <!-- 5. 红色低电量（<10%） -->
+      <article class="c-card">
+        <div class="mb-preview" aria-hidden="true">
+          <span>8%</span>
+          <svg class="mb-bat" width="26" height="13" viewBox="0 0 26 13" fill="none">
+            <rect x="0.6" y="0.6" width="20.8" height="11.8" rx="3.2" stroke="#ef4444" stroke-width="1"/>
+            <rect x="22.6" y="3.75" width="2.4" height="5.5" rx="1.1" fill="#ef4444"/>
+            <rect x="1.8" y="1.8" width="2.2" height="9.4" rx="1.1" fill="#ef4444"/>
+          </svg>
+          <span>9W</span>
+        </div>
+        <div class="c-meta"><span class="c-dot red"></span><h4>紅色</h4></div>
+        <span class="c-tag red">低電量 · < 10%</span>
+        <p>拔電使用且電量降到 10% 以下才會變紅，10% 到 20% 之間仍保持黑白原色。</p>
+      </article>
+    </div>
+
+    <div class="flow-legend">
+      <div class="flow-legend-top">
+        <h3>功率流面板的四條色帶</h3>
+        <span class="formula-pill">壁插輸出 = 系統功耗 + 電池淨功率</span>
+      </div>
+      <div class="band-grid">
+        <div class="b-card">
+          <div class="b-strip purple">52.3 W</div>
+          <h4>紫色 · 壁插輸入</h4>
+          <p>充電器實際輸進機器的直流功率，在 Mac Studio、Mac mini 這類無電池的桌上型機上，也用紫色表示整機供電。</p>
+        </div>
+        <div class="b-card">
+          <div class="b-strip blue">12.8 W</div>
+          <h4>藍色 · 系統功耗</h4>
+          <p>CPU、GPU、螢幕和記憶體等整機負載消耗的功率，插電時單獨拆出這一路，不和充電功率混算。</p>
+        </div>
+        <div class="b-card">
+          <div class="b-strip green">39.5 W</div>
+          <h4>綠色 · 電池充入</h4>
+          <p>壁插輸出扣掉系統功耗之後，實際充進電池的淨功率，充滿靜置後收成一根細線。</p>
+        </div>
+        <div class="b-card">
+          <div class="b-strip orange">4.8 W</div>
+          <h4>橙色 · 電池放電與補電</h4>
+          <p>拔電時顯示單條橙色流向，插著小功率充電器帶不動時，它會和壁插紫色帶一起匯流到系統節點。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
 <section class="sec" id="panels"><div class="wrap">
-  <div class="sec-head"><span class="num">01</span><div><h2>五個面板，只回答一件事：這些數字對不對得上。</h2><p>壁插給了多少、系統吃了多少、電池進了多少，三筆必須能互相加減。對不上，就代表有地方在偷偷耗電。</p></div></div>
-  <div class="tabs"><input type="radio" name="panel" id="p1" checked><input type="radio" name="panel" id="p2"><input type="radio" name="panel" id="p3"><input type="radio" name="panel" id="p4"><input type="radio" name="panel" id="p5">
-    <div class="tabs-bar"><label for="p1">功率流</label><label for="p2">系統監控</label><label for="p3">充電歷史</label><label for="p4">充電器</label><label for="p5">設定</label></div>
+  <div class="sec-head">
+    <span class="num">02</span>
+    <div>
+      <h2>五個面板，把電源和負載拆開看</h2>
+      <p>導覽列固定在頂部，各個面板依內容自適應高度，但是切換時按鈕位置始終不動。點開選單列後視窗直接獲得焦點，單擊就能切頁面，也可以按數字鍵 1 到 5 切換。</p>
+    </div>
+  </div>
+  <div class="tabs">
+    <input type="radio" name="panel" id="p1" checked>
+    <input type="radio" name="panel" id="p2">
+    <input type="radio" name="panel" id="p3">
+    <input type="radio" name="panel" id="p4">
+    <input type="radio" name="panel" id="p5">
+    <div class="tabs-bar">
+      <label for="p1">功率流</label>
+      <label for="p2">系統監控</label>
+      <label for="p3">充電歷史</label>
+      <label for="p4">充電器</label>
+      <label for="p5">設定</label>
+    </div>
     <div class="tabs-body">
-        <article class="tab-p" data-i="1">
-          <figure class="tab-shot"><img src="../img/panel-flow-en.png" width="640" height="932"
-            alt="功率流" loading="eager"></figure>
-          <div class="tab-copy">
-            <h3>功率流</h3>
-            <p>從壁插到電池，一條帶子說清楚。粗細跟著瓦數走：充電時充電器分成系統與電池兩路；充電器不夠用時，充電器和電池一起餵系統。</p>
-            <ul class="facts"><li>三個節點：壁插、系統、電池</li><li>帶子粗細按 0.7 次方壓縮，低功率也看得出差別</li><li>末端的箭頭標明能量方向</li></ul>
-          </div>
-        </article>
-        <article class="tab-p" data-i="2">
-          <figure class="tab-shot"><img src="../img/panel-monitor-en.png" width="640" height="932"
-            alt="系統監控" loading="lazy"></figure>
-          <div class="tab-copy">
-            <h3>系統監控</h3>
-            <p>CPU、GPU、記憶體佔用，加上一份依能耗排序的程序榜。</p>
-            <ul class="facts"><li>CPU / GPU / 記憶體三項即時曲線</li><li>程序榜讀 rusage_info_v6，不需要 root</li><li>能耗以差分換算成瓦數顯示</li></ul>
-          </div>
-        </article>
-        <article class="tab-p" data-i="3">
-          <figure class="tab-shot"><img src="../img/panel-history-en.png" width="640" height="932"
-            alt="充電歷史" loading="lazy"></figure>
-          <div class="tab-copy">
-            <h3>充電歷史</h3>
-            <p>最近一次充進去多少 Wh、近一週每天多少，一鍵匯出 CSV。</p>
-            <ul class="facts"><li>SQLite 寫入磁碟，跨日不遺失</li><li>最近一次充電結束後仍然保留</li><li>匯出失敗會直接說明原因，不會假裝成功</li></ul>
-          </div>
-        </article>
-        <article class="tab-p" data-i="4">
-          <figure class="tab-shot"><img src="../img/panel-adapter-en.png" width="640" height="932"
-            alt="充電器" loading="lazy"></figure>
-          <div class="tab-copy">
-            <h3>充電器</h3>
-            <p>協商到幾伏幾安、支援哪些 PD 檔位、為什麼沒跑滿。</p>
-            <ul class="facts"><li>讀出廠商與型號（部分充電器不上報）</li><li>PD 檔位表標出目前使用的那一檔</li><li>跑不滿時給結論：涓流、溫控，還是線材</li></ul>
-          </div>
-        </article>
-        <article class="tab-p" data-i="5">
-          <figure class="tab-shot"><img src="../img/panel-settings-en.png" width="640" height="932"
-            alt="設定" loading="lazy"></figure>
-          <div class="tab-copy">
-            <h3>設定</h3>
-            <p>取樣間隔、歷史保留、通知閾值、選單列顯示與語言。</p>
-            <ul class="facts"><li>選單列可顯示圖示 + 百分比 + 功率</li><li>低電量、充滿、高溫、慢充四類通知</li><li>簡體 / 繁體 / English</li></ul>
-          </div>
-        </article></div>
+      <article class="tab-p" data-i="1">
+        <figure class="tab-shot"><img src="../img/panel-flow-en.png?v=300" width="648" height="690" alt="功率流" loading="eager"></figure>
+        <div class="tab-copy">
+          <h3>功率流</h3>
+          <p>把壁插、系統、電池三路功率和底部充電器條放在同一屏裡。正常充電時充電器分成系統和電池兩路，充電器帶不動整機時，充電器和電池一起餵系統。</p>
+          <ul class="facts"><li>每秒直接讀硬體感測器，不像系統電池資訊隔 30 到 60 秒才更新，負載變化和拔插都能立刻反映出來</li><li>底部充電器條顯示目前協商檔位與取電進度，點一下直接跳進充電器詳情頁</li><li>拔電或者在桌上型機上執行時，用不到的區塊會自動隱藏，面板高度同步收緊</li></ul>
+        </div>
+      </article>
+      <article class="tab-p" data-i="2">
+        <figure class="tab-shot"><img src="../img/panel-monitor-en.png?v=300" width="648" height="1074" alt="系統監控" loading="lazy"></figure>
+        <div class="tab-copy">
+          <h3>系統監控</h3>
+          <p>把硬體負載和電池狀態放在同一頁，上方是 CPU、GPU 和記憶體壓力，下方緊接電池健康度、循環次數與目前溫度，再往下是近 5 分鐘功耗曲線和應用耗電排行。</p>
+          <ul class="facts"><li>電池健康、循環次數和溫度顯示在負載卡片下方，懸停可檢視實際滿容量與設計容量（mAh）</li><li>耗電排行依應用路徑把同一個 .app 下的子程序合併，像是 WebKit、iCloud 同步、聚焦索引等等系統服務也會顯示成可讀名稱</li><li>能耗超過 1000 mW 自動換算成 W 顯示，每行配有獨立進度條，不需要 root 權限</li></ul>
+        </div>
+      </article>
+      <article class="tab-p" data-i="3">
+        <figure class="tab-shot"><img src="../img/panel-history-en.png?v=300" width="648" height="906" alt="充電歷史" loading="lazy"></figure>
+        <div class="tab-copy">
+          <h3>充電歷史</h3>
+          <p>記錄最近一次充電的充入量（Wh）、平均功率、峰值功率和時長，下方配近 7 天每天的充入長條圖。資料存在本機 SQLite 資料庫裡，隨時可以匯出 CSV。</p>
+          <ul class="facts"><li>充入量依真實時間間隔加權積分，超過 90 秒的休眠斷檔不計入，闔蓋一晚不會把 Wh 算虛高</li><li>拔掉電源後，最近一次完整的充電曲線依然保留，不會變成暫無記錄</li><li>匯出 CSV 在背景執行不阻塞介面，空庫或者目標目錄不可寫時會直接提示原因</li></ul>
+        </div>
+      </article>
+      <article class="tab-p" data-i="4">
+        <figure class="tab-shot"><img src="../img/panel-adapter-en.png?v=300" width="648" height="882" alt="充電器" loading="lazy"></figure>
+        <div class="tab-copy">
+          <h3>充電器</h3>
+          <p>頂部顯示目前壁插取電佔套裝上限的即時負載比例，下方拆出即時電壓、即時電流和協商上限三張卡片，再列出充電器上報的全部 PD 檔位與跑不滿的原因。</p>
+          <ul class="facts"><li>即時電壓、電流和協商上限並排展示，如果因為線材或介面原因未握手到最高檔位，協商上限會用橙色標出</li><li>完整列出充電器上報的 5V、9V、12V、15V、20V 各組 PD 檔位，並高亮目前執行的那一檔</li><li>功率跑不滿時，結合電量、溫度和慢充標記直接給出原因，像是後段涓流、溫控限流或者線材規格不夠等等</li></ul>
+        </div>
+      </article>
+      <article class="tab-p" data-i="5">
+        <figure class="tab-shot"><img src="../img/panel-settings-en.png?v=300" width="648" height="1046" alt="設定" loading="lazy"></figure>
+        <div class="tab-copy">
+          <h3>設定</h3>
+          <p>依 macOS 系統設定的分組方式排開，通用選項和通知開關一屏全部可見。打開彈窗後按 Command 加逗號可直接進設定，按 Esc 關閉。</p>
+          <ul class="facts"><li>選單列支援百分比加功率、僅百分比、僅功率和僅圖示四種模式，切換後立即生效</li><li>低電量、充滿、拔電、電池高溫和充電異常五類通知均帶防抖遲滯，門檻附近不會反覆彈窗</li><li>內建簡體中文、繁體中文和 English 三套文案，開機自啟走系統原生的登入項目管理</li></ul>
+        </div>
+      </article>
+    </div>
   </div>
 </div></section>
 
 <section class="sec" id="anatomy"><div class="wrap">
-  <div class="sec-head"><span class="num">02</span><div><h2>把軟體拆成一台機器</h2><p>量電流的分流器、讀數的指針錶、走紙記錄曲線、每秒跳一格的棘輪、報信的銅鈴——每個模組都對應這台儀器上的一個零件。可以直接在圖上拖動。</p></div></div>
+  <div class="sec-head">
+    <span class="num">03</span>
+    <div>
+      <h2>把軟體拆成一台實驗台儀器</h2>
+      <p>量電流的分流器、讀數的指針錶、走紙記錄曲線、每秒跳一格的棘輪、報信的銅鈴，每個模組都對應這台儀器上的一個零件。可以直接在圖上拖動。</p>
+    </div>
+  </div>
   <div class="anatomy">
     <iframe id="pb" src="../assets/powerbench.html?embed=1" title="PowerPulse anatomy" loading="lazy" height="880" scrolling="no"></iframe>
-    <div class="anatomy-foot"><span>Fig 1 · 功率實驗台 · 可直接互動</span><a href="../assets/powerbench.html">單獨開啟 ↗</a></div>
+    <div class="anatomy-foot"><span>Fig 1 · PowerPulse 功率實驗台 · 可直接互動</span><a href="../assets/powerbench.html">單獨開啟 ↗</a></div>
   </div>
-  <div class="keys"><div class="key"><i class="k1"></i><span>橘色的零件在動：指針、筆、錘、每秒一格的棘輪</span></div><div class="key"><i class="k2"></i><span>分流器與取樣線圈：把電流變成毫伏訊號送進錶盤</span></div><div class="key"><i class="k3"></i><span>鑄鐵檯面、支腳、刻度尺與銘牌</span></div></div>
-</div></section>
-
-<section class="sec" id="features"><div class="wrap">
-  <div class="sec-head"><span class="num">03</span><div><h2>該有的都有，多的一個不放。</h2><p>沒有帳號、沒有雲端同步、沒有「猜你喜歡」。資料全部留在本機。</p></div></div>
-  <div class="bento"><div class="cell w3 tint"><h3>一秒一次</h3><p>取樣、選單列、小工具同一個節拍。插拔電源立刻反應，不用等下一個更新週期。</p><div class="tick"><b>1 s</b><span>·</span><span>sampling clock</span></div></div><div class="cell w3"><h3>充電器體檢</h3><p>讀得到協商電壓電流、PD 檔位表、廠商與型號。跑不滿時給結論，不給原始錯誤碼。</p><div class="pill-row"><span class="pill">5V · 3A</span><span class="pill">9V · 3A</span><span class="pill">12V · 3A</span><span class="pill">15V · 3A</span><span class="pill now">20V · 3A</span></div></div><div class="cell w2"><h3>電池健康</h3><p>循環次數、實際滿容量、設計容量、目前溫度。</p><div class="bar"><i></i></div><div class="tick"><b>92.9%</b><span>·</span><span>design capacity</span></div></div><div class="cell w2"><h3>30 天歷史</h3><p>SQLite + WAL，依取樣間隔逐條記錄，定期合併日誌。</p></div><div class="cell w2"><h3>桌面小工具</h3><p>不打開面板也能看到目前功率與電量。</p></div></div>
+  <div class="keys">
+    <div class="key"><i class="k1"></i><span>橙色零件負責動作，包括指針、記錄筆、鈴錘和每秒跳一格的取樣棘輪</span></div>
+    <div class="key"><i class="k2"></i><span>藍色通路是分流器和取樣線圈，把真實電流變成讀數送進錶盤</span></div>
+    <div class="key"><i class="k3"></i><span>灰白部分是鑄鐵檯面、支腳、刻度尺與銘牌</span></div>
+  </div>
 </div></section>
 
 <section class="sec" id="specs"><div class="wrap">
-  <div class="sec-head"><span class="num">04</span><div><h2>資料從哪來</h2><p>不猜、不估算，全部讀系統自己的暫存器。</p></div></div>
+  <div class="sec-head">
+    <span class="num">04</span>
+    <div>
+      <h2>資料從哪來</h2>
+      <p>不猜、不估算，全部讀系統自己的暫存器。下面列的是各個模組的取數來源，以及軟體本身的資源佔用。</p>
+    </div>
+  </div>
   <div class="specs">
-    <div class="rows-wrap"><div class="rows-head"><span>模組</span><span>怎麼讀到的</span></div><dl class="rows"><div><dt>電源與電池</dt><dd>IOKit 的 <code>AppleSmartBattery</code>：瞬時功率、電壓電流、循環次數、溫度</dd></div><div><dt>充電器</dt><dd><code>AdapterDetails</code> 與 <code>UsbHvcMenu</code>：協商檔位、PD 能力表、廠商型號</dd></div><div><dt>程序能耗</dt><dd><code>rusage_info_v6</code> 的 <code>ri_energy_nj</code> 差分，不需要 root</dd></div><div><dt>歷史</dt><dd>SQLite + WAL，依取樣間隔逐條記錄，啟動時合併日誌</dd></div><div><dt>介面</dt><dd>純 AppKit 手繪，玻璃彈窗和功率流都是 <code>draw(_:)</code> 畫的</dd></div><div><dt>小工具</dt><dd>WidgetKit，透過 App Group 讀主程式寫下的快照</dd></div></dl></div>
-    <div class="side">
-      <h3>它自己也得省電</h3>
-      <dl><div><dt>閒置 CPU</dt><dd>0.4%</dd></div><div><dt>記憶體</dt><dd>21 MB</dd></div><div><dt>展開功率流</dt><dd>6%</dd></div><div><dt>取樣</dt><dd>1 s</dd></div></dl>
-      <p class="note">純 AppKit 寫成，沒有 SwiftUI、沒有第三方依賴。一個測電源的軟體，自己先不能費電。</p>
+    <div class="rows-wrap">
+      <div class="rows-head"><span>模組</span><span>取數來源</span></div>
+      <dl class="rows">
+        <div><dt>壁插輸入</dt><dd>AppleSMC <code>PDTR</code>（<code>VD0R × ID0R</code> 即時直流輸入），讀不到時回退 <code>SystemPowerIn</code> 或 <code>系統 + 電池</code></dd></div>
+        <div><dt>電池與系統</dt><dd>1 Hz SMC <code>B0AC × B0AV</code> 物理檢流，插電時系統功耗取同拍 <code>PDTR − B0W</code> 避開 <code>PSTR</code> 約 1 秒延遲，循環次數與溫度讀 <code>AppleSmartBattery</code></dd></div>
+        <div><dt>充電器資訊</dt><dd>IOKit <code>AdapterDetails</code> 與 <code>UsbHvcMenu</code> 讀協商檔位和完整 PDO 表，即時電壓電流取 SMC <code>VD0R</code> 與 <code>ID0R</code></dd></div>
+        <div><dt>程序耗電</dt><dd><code>rusage_info_v6</code> 的 <code>ri_energy_nj</code> 相鄰差分換算成 mW 和 W，再依 <code>proc_pidpath</code> 歸併到父級 .app，不需要 root</dd></div>
+        <div><dt>歷史儲存</dt><dd>本機 SQLite 配合 WAL 模式，功率有明顯變化才寫入，一天約 3000 行，預設保留 30 天並自動清理</dd></div>
+        <div><dt>介面與小工具</dt><dd>純 AppKit 手繪，沒有第三方相依，桌面小工具透過 WidgetKit 讀取主程式節流寫下的共享快照</dd></div>
+      </dl>
+    </div>
+    <div class="side-stack">
+      <div class="side">
+        <h3>它自己也得省電</h3>
+        <dl>
+          <div><dt>彈窗關閉（常駐）</dt><dd>0.4%</dd></div>
+          <div><dt>常駐記憶體</dt><dd>20 MB</dd></div>
+          <div><dt>展開功率流動畫</dt><dd>2–3.5%</dd></div>
+          <div><dt>取樣間隔</dt><dd>1 s</dd></div>
+        </dl>
+        <p class="note">關閉彈窗時功率流動畫立刻停止，選單列圖示依電量與顏色快取，息屏後取樣降到 15 秒一次，保住充電記錄的同時盡量省電。</p>
+      </div>
+      <div class="side">
+        <h3>資料都在本機</h3>
+        <p class="note" style="margin-top:0">不聯網，沒有帳號，沒有遙測，只有手動點檢查更新時才會連一次 GitHub 查版本號。所有記錄留在本機 Application Support 目錄，移除時把應用和資料一起刪掉即可。</p>
+      </div>
     </div>
   </div>
 </div></section>
 
 <section class="sec" id="download"><div class="wrap">
   <div class="dl">
-    <img src="../img/appicon.png" alt="PowerPulse icon">
-    <div><h2>裝上，就一直在選單列裡</h2><p>免安裝器，拖進「應用程式」即可。沒有 Apple 公證，首次開啟會被系統攔一次。</p><div class="meta"><span>v2.1.8</span><span>.zip</span><span>686 KB</span><span>macOS 14.0+</span><span>Apple Silicon</span><span>MIT</span></div><p class="dl-note">筆電看電池與充電；桌上型（Mac Studio / mini / Pro）沒有電池，整機功率從 SMC 讀。<br>ad-hoc 簽章、未公證：首次開啟若被攔，去「系統設定 → 隱私權與安全性 → 仍要打開」。</p>
-      <div class="dl-cmd"><span>或一行裝好，終端機下載不帶隔離標記，不會彈窗：</span><code>curl -fsSL https://powerpulse.qijunhao.xyz/install.sh | bash</code></div></div>
+    <img src="../img/appicon.png" alt="PowerPulse icon" width="76" height="76">
+    <div>
+      <h2>裝上，就一直在選單列裡</h2>
+      <p>免安裝器，解壓拖進應用程式就能用。用下面這行終端機命令安裝不會帶隔離標記，首次開啟不會被系統攔截。</p>
+      <div class="meta">
+        <span>v3.0.0</span><span>.zip</span><span>787 KB</span><span>macOS 14.0+</span><span>Apple Silicon</span><span>MIT</span>
+      </div>
+      <p class="dl-note">筆電看功率流、電池健康與充電器體檢，桌上型機（Mac Studio、Mac mini、Mac Pro）沒有電池，整機功率直接向 SMC 讀。瀏覽器直接下載的包採用 ad-hoc 簽章未公證，首次開啟如果被攔，去系統設定裡的隱私權與安全性點一次仍要打開即可。</p>
+      <div class="dl-cmd">
+        <span>一行命令安裝或升級（終端機下載不帶隔離標記）：</span>
+        <div class="cmd-box">
+          <code id="installCmd">curl -fsSL https://powerpulse.qijunhao.xyz/install.sh | bash</code>
+          <button type="button" class="copy-btn" id="copyBtn" data-ok="已複製">複製命令</button>
+        </div>
+      </div>
+    </div>
     <div class="dl-cta">
-      <a class="btn btn-primary" href="https://github.com/777cola/PowerPulse/releases/latest">下載 2.1.8</a>
+      <a class="btn btn-primary" href="https://github.com/777cola/PowerPulse/releases/latest">下載 3.0.0</a>
+      <a class="btn btn-ghost" href="https://github.com/777cola/PowerPulse">檢視原始碼</a>
     </div>
   </div>
-  <details class="build" id="build" open>
+  <details class="build" id="build">
     <summary>從原始碼建置</summary>
-    <pre><span class="c"># 需要 macOS 14+ 與命令列工具</span>
+    <pre><span class="c"># 需要 macOS 14+ 與命令列工具（xcode-select --install）</span>
 git clone https://github.com/777cola/PowerPulse.git
 cd PowerPulse &amp;&amp; ./build_app.sh
-<span class="c"># 產出 PowerPulse.app 與小工具</span></pre>
+<span class="c"># 產出 PowerPulse.app 與桌面小工具</span></pre>
   </details>
 </div></section>
 </main>
 
 <footer class="foot"><div class="wrap foot-in">
-  <a class="brand" href="../index.html"><img src="../img/appicon.png" alt=""><span>PowerPulse</span></a>
-  <span>© 2026 AutumnPants · PowerPulse</span>
-  <div class="foot-links"><a href="https://github.com/777cola/PowerPulse">GitHub</a><a href="https://github.com/777cola/PowerPulse/issues">回報問題</a><a href="https://github.com/777cola/PowerPulse/blob/main/LICENSE">MIT</a></div>
+  <a class="brand" href="../index.html"><img src="../img/appicon.png" alt="" width="24" height="24"><span>PowerPulse</span></a>
+  <span>© 2026 AutumnPants · PowerPulse 3.0.0</span>
+  <div class="foot-links">
+    <a href="https://github.com/777cola/PowerPulse">GitHub</a>
+    <a href="https://github.com/777cola/PowerPulse/issues">回報問題</a>
+    <a href="https://github.com/777cola/PowerPulse/blob/main/LICENSE">MIT</a>
+  </div>
 </div></footer>
 
 <script>
 (function(){
+  /* 解剖图 iframe 高度同步 */
   var f=document.getElementById('pb');
   addEventListener('message',function(e){
     if(!e.data||e.data.type!=='pb-height')return;
     var h=Math.max(420,Math.min(1200,Math.round(e.data.h)+2));
-    if(Math.abs(f.getBoundingClientRect().height-h)>3)f.style.height=h+'px';
+    if(f&&Math.abs(f.getBoundingClientRect().height-h)>3)f.style.height=h+'px';
   });
-})();
-</script>
 
-<!-- 导航跟随：滚到哪一节，导航对应项点亮（含页底判最后一节） -->
-<script>
-(function(){
-  var nav = document.querySelector('.nav');
-  var links = [].slice.call(document.querySelectorAll('.nav-links a'));
-  if (!links.length) return;
-  var secs = links.map(function(a){ return document.getElementById(a.getAttribute('href').slice(1)); });
-  function spy(){
-    var line = scrollY + (nav ? nav.offsetHeight : 62) + 80, best = -1;
-    for (var i = 0; i < secs.length; i++) {
-      var s = secs[i];
-      if (s && Math.round(s.getBoundingClientRect().top + scrollY) <= line) best = i;
-    }
-    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) best = secs.length - 1;
-    for (var j = 0; j < links.length; j++) links[j].classList.toggle('on', j === best);
+  /* 颜色说明：深色 / 浅色菜单栏实景预览切换 */
+  var shell=document.getElementById('colorShell');
+  if(shell){
+    var modeBtns=shell.querySelectorAll('[data-bar-set]');
+    modeBtns.forEach(function(btn){
+      btn.addEventListener('click',function(){
+        shell.setAttribute('data-bar',btn.getAttribute('data-bar-set'));
+        modeBtns.forEach(function(b){b.classList.toggle('on',b===btn);});
+      });
+    });
   }
-  addEventListener('scroll', spy, {passive:true});
-  addEventListener('resize', spy);
-  addEventListener('load', spy);
-  spy();
-})();
-</script>
 
-<!-- 语言切换：先播完胶囊展开动画，再跳转（三个语言是三张静态页） -->
-<script>
-(function(){
-  var links = document.querySelectorAll('.lang a');
-  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  links.forEach(function(a){
-    a.addEventListener('click', function(e){
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  /* 一键复制安装命令 */
+  var copyBtn=document.getElementById('copyBtn');
+  var cmdEl=document.getElementById('installCmd');
+  if(copyBtn&&cmdEl){
+    var orig=copyBtn.textContent;
+    copyBtn.addEventListener('click',function(){
+      var txt=cmdEl.textContent.trim();
+      var done=function(){
+        copyBtn.textContent=copyBtn.getAttribute('data-ok');
+        copyBtn.classList.add('ok');
+        setTimeout(function(){copyBtn.textContent=orig;copyBtn.classList.remove('ok');},1600);
+      };
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(done,function(){});
+      }else{
+        var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
+        try{document.execCommand('copy');done();}catch(e){}
+        document.body.removeChild(ta);
+      }
+    });
+  }
+
+  /* 导航滚动跟随 */
+  var nav=document.querySelector('.nav');
+  var links=[].slice.call(document.querySelectorAll('.nav-links a'));
+  if(links.length){
+    var secs=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));});
+    function spy(){
+      var line=scrollY+(nav?nav.offsetHeight:64)+90,best=-1;
+      for(var i=0;i<secs.length;i++){
+        var s=secs[i];
+        if(s&&Math.round(s.getBoundingClientRect().top+scrollY)<=line)best=i;
+      }
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)best=secs.length-1;
+      for(var j=0;j<links.length;j++)links[j].classList.toggle('on',j===best);
+    }
+    addEventListener('scroll',spy,{passive:true});
+    addEventListener('resize',spy);
+    addEventListener('load',spy);
+    spy();
+  }
+
+  /* 语言切换平滑展开 */
+  var langLinks=document.querySelectorAll('.lang a');
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  langLinks.forEach(function(a){
+    a.addEventListener('click',function(e){
+      if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
       e.preventDefault();
-      if (a.classList.contains('on')) return;
-      links.forEach(function(x){ x.classList.remove('on'); });
+      if(a.classList.contains('on'))return;
+      langLinks.forEach(function(x){x.classList.remove('on');});
       a.classList.add('on');
-      setTimeout(function(){ location.href = a.href; }, reduce ? 0 : 280);
+      setTimeout(function(){location.href=a.href;},reduce?0:240);
     });
   });
 })();

@@ -4,206 +4,441 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>PowerPulse — a macOS menu bar utility · 2.1.8</title>
-<meta name="description" content="One sample a second: wall power, system draw and charge power shown apart. The moment you plug in, you can see what the whole setup is really pulling.">
-<meta property="og:title" content="PowerPulse — a macOS menu bar utility · 2.1.8">
-<meta property="og:description" content="One sample a second: wall power, system draw and charge power shown apart. The moment you plug in, you can see what the whole setup is really pulling.">
+<title>PowerPulse 3.0.0 · macOS menu bar power monitor</title>
+<meta name="description" content="Live sampling that separates wall output, system draw, and battery flow.">
+<meta property="og:title" content="PowerPulse 3.0.0 · macOS menu bar power monitor">
+<meta property="og:description" content="Live sampling that separates wall output, system draw, and battery flow.">
 <meta property="og:image" content="https://powerpulse.qijunhao.xyz/img/og.png">
 <meta property="og:type" content="website">
 <link rel="icon" href="../img/favicon.png" sizes="32x32">
 <link rel="apple-touch-icon" href="../img/appicon.png">
-<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/site.css?v=300">
 </head>
 <body>
-<a class="skip" href="#panels">Skip to content</a>
+<a class="skip" href="#colors">Skip to content</a>
 
 <nav class="nav"><div class="wrap nav-in">
-  <a class="brand" href="../index.html"><img src="../img/appicon.png" alt=""><span>PowerPulse</span></a>
-  <div class="nav-links"><a href="#panels">Panels</a><a href="#anatomy">Anatomy</a><a href="#features">Features</a><a href="#specs">Inside</a></div>
+  <a class="brand" href="../index.html"><img src="../img/appicon.png" alt=""><span>PowerPulse</span><span class="brand-ver">3.0.0</span></a>
+  <div class="nav-links">
+    <a href="#colors">Colors</a>
+    <a href="#panels">Panels</a>
+    <a href="#anatomy">Anatomy</a>
+    <a href="#specs">Inside</a>
+  </div>
   <div class="nav-actions">
     <div class="lang"><a class="" href="../index.html" lang="zh-CN"><span class="abbr">简</span><span class="full"><span>简体中文</span></span></a><a class="" href="../zh-hant/index.html" lang="zh-Hant"><span class="abbr">繁</span><span class="full"><span>繁體中文</span></span></a><a class="on" href="index.html" lang="en" aria-current="page"><span class="abbr">EN</span><span class="full"><span>English</span></span></a></div>
-    <a class="btn btn-ghost nav-dl" href="https://github.com/777cola/PowerPulse/releases/latest">Download</a>
+    <a class="btn btn-ghost nav-dl" href="#download">Download</a>
   </div>
 </div></nav>
 
 <header class="wrap hero">
   <div>
-    <span class="eyebrow"><i class="dot"></i>macOS menu bar utility · 2.1.8</span>
+    <span class="eyebrow"><i class="dot"></i>macOS menu bar utility · 3.0.0</span>
     <h1><span class="ln">Every watt,</span><span class="ln"><em>right in the menu bar.</em></span></h1>
-    <p class="hero-sub">One sample a second. Wall power, system draw and charge power kept as three numbers that have to add up — so you can see what your charger is really delivering.</p>
+    <p class="hero-sub">Live sampling that separates wall output, system draw, and battery flow.</p>
     <div class="hero-cta">
-      <a class="btn btn-primary" href="https://github.com/777cola/PowerPulse/releases/latest">Download for macOS</a>
+      <a class="btn btn-primary" href="https://github.com/777cola/PowerPulse/releases/latest">Download 3.0.0</a>
       <a class="btn btn-ghost" href="https://github.com/777cola/PowerPulse">
-        <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
         View source</a>
     </div>
-    <div class="chips"><span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 5"/></svg>MIT licensed</span><span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 5"/></svg>No account, no uploads</span><span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 5"/></svg>macOS 14+</span></div>
-  </div>
-  <div class="visual">
-    <div class="menubar">
-      <span class="apple"></span>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5.5 12.3a10 10 0 0 1 13 0"/><path d="M9 15.8a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1.1" fill="currentColor" stroke="none"/></svg>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="8" width="17" height="8" rx="2"/><path d="M21 11v2"/><rect x="4" y="10" width="12" height="4" rx="1" fill="currentColor" stroke="none"/></svg>
-      <span class="spacer"></span>
-      <img src="../img/statusitem.png" alt="PowerPulse menu bar item">
+    <div class="hero-metrics">
+      <div class="metric-tile"><b>1 Hz</b><span>1 s sampling</span></div>
+      <div class="metric-tile"><b>787 KB</b><span>No dependencies</span></div>
+      <div class="metric-tile"><b>0.4%</b><span>Idle CPU</span></div>
     </div>
-    <div class="shot"><img src="../img/panel-flow-en.png" alt="PowerPulse power flow panel" width="640" height="932"></div>
-    <div class="caption"><span>Live · 1 s sampling</span><span>Apple Silicon · macOS 14+</span></div>
+  </div>
+  <div class="stage">
+    <div class="visual">
+      <div class="menubar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5.5 12.3a10 10 0 0 1 13 0"/><path d="M9 15.8a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1.1" fill="currentColor" stroke="none"/></svg>
+        <span class="spacer"></span>
+        <img src="../img/statusitem.png?v=300" alt="PowerPulse menu bar item" width="192" height="44">
+      </div>
+      <div class="shot"><img src="../img/panel-flow-en.png?v=300" alt="PowerPulse power flow panel" width="648" height="690"></div>
+    </div>
+    <div class="caption"><span>Live · Wall = System + Battery</span><span>Apple Silicon · macOS 14+</span></div>
   </div>
 </header>
 
 <main>
+<section class="sec" id="colors"><div class="wrap">
+  <div class="sec-head">
+    <span class="num">01</span>
+    <div>
+      <h2>What each color means</h2>
+      <p>Read the current power state straight from the menu bar battery color without opening the popover.</p>
+    </div>
+  </div>
+
+  <div class="color-shell" id="colorShell" data-bar="dark">
+    <div class="color-bar-head">
+      <div>
+        <h3>Five menu bar battery colors</h3>
+        <p>Switch between dark and light menu bar backgrounds on the right to see how the unplugged icon adapts.</p>
+      </div>
+      <div class="bar-mode" role="group" aria-label="Menu bar appearance">
+        <button type="button" class="on" data-bar-set="dark">Dark menu bar</button>
+        <button type="button" data-bar-set="light">Light menu bar</button>
+      </div>
+    </div>
+
+    <div class="color-grid">
+      <!-- 1. 绿色充电 -->
+      <article class="c-card">
+        <div class="mb-preview" aria-hidden="true">
+          <span>87%</span>
+          <svg class="mb-bat" width="26" height="13" viewBox="0 0 26 13" fill="none">
+            <rect x="0.6" y="0.6" width="20.8" height="11.8" rx="3.2" stroke="#22c55e" stroke-width="1"/>
+            <rect x="22.6" y="3.75" width="2.4" height="5.5" rx="1.1" fill="#22c55e"/>
+            <rect x="1.8" y="1.8" width="15.8" height="9.4" rx="1.6" fill="#22c55e"/>
+            <path d="M7.5 11.2 L13.8 7.6 L9.2 6.8 L15.0 2.4" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>52W</span>
+        </div>
+        <div class="c-meta"><span class="c-dot green"></span><h4>Green + bolt</h4></div>
+        <span class="c-tag green">Charging</span>
+        <p>Plugged in with positive current entering the battery. Displays a white bolt inside the icon next to live wall draw.</p>
+      </article>
+
+      <!-- 2. 紫色插电直供 / 满电 -->
+      <article class="c-card">
+        <div class="mb-preview" aria-hidden="true">
+          <span>100%</span>
+          <svg class="mb-bat" width="26" height="13" viewBox="0 0 26 13" fill="none">
+            <rect x="0.6" y="0.6" width="20.8" height="11.8" rx="3.2" stroke="#a855f7" stroke-width="1"/>
+            <rect x="22.6" y="3.75" width="2.4" height="5.5" rx="1.1" fill="#a855f7"/>
+            <rect x="1.8" y="1.8" width="18.4" height="9.4" rx="1.6" fill="#a855f7"/>
+          </svg>
+          <span>11W</span>
+        </div>
+        <div class="c-meta"><span class="c-dot purple"></span><h4>Purple</h4></div>
+        <span class="c-tag purple">Full / Direct power</span>
+        <p>At 100% trickle maintenance or paused by Optimized Battery Charging (such as 80%). Wall power runs the whole Mac while the battery sits at 0 W.</p>
+      </article>
+
+      <!-- 3. 橙色电池补充供电 -->
+      <article class="c-card">
+        <div class="mb-preview" aria-hidden="true">
+          <span>73%</span>
+          <svg class="mb-bat" width="26" height="13" viewBox="0 0 26 13" fill="none">
+            <rect x="0.6" y="0.6" width="20.8" height="11.8" rx="3.2" stroke="#f97316" stroke-width="1"/>
+            <rect x="22.6" y="3.75" width="2.4" height="5.5" rx="1.1" fill="#f97316"/>
+            <rect x="1.8" y="1.8" width="13.4" height="9.4" rx="1.6" fill="#f97316"/>
+          </svg>
+          <span>16W</span>
+        </div>
+        <div class="c-meta"><span class="c-dot orange"></span><h4>Orange</h4></div>
+        <span class="c-tag orange">Battery assisting</span>
+        <p>Plugged in, but system draw exceeds charger output (such as an 18 W or 30 W adapter under load). The battery discharges to cover the shortfall.</p>
+      </article>
+
+      <!-- 4. 白色 / 黑色离电自适应 -->
+      <article class="c-card">
+        <div class="mb-preview" aria-hidden="true">
+          <span>64%</span>
+          <svg class="mb-bat bat-adapt" width="26" height="13" viewBox="0 0 26 13" fill="none">
+            <rect x="0.6" y="0.6" width="20.8" height="11.8" rx="3.2" stroke="currentColor" stroke-width="1"/>
+            <rect x="22.6" y="3.75" width="2.4" height="5.5" rx="1.1" fill="currentColor"/>
+            <rect x="1.8" y="1.8" width="11.8" height="9.4" rx="1.6" fill="currentColor"/>
+          </svg>
+          <span>10W</span>
+        </div>
+        <div class="c-meta"><span class="c-dot adapt"></span><h4>White / Black</h4></div>
+        <span class="c-tag adapt">On battery · ≥ 10%</span>
+        <p>Running unplugged at 10% or above. Draws white on dark menu bars and black on light menu bars alongside live discharge wattage.</p>
+      </article>
+
+      <!-- 5. 红色低电量（<10%） -->
+      <article class="c-card">
+        <div class="mb-preview" aria-hidden="true">
+          <span>8%</span>
+          <svg class="mb-bat" width="26" height="13" viewBox="0 0 26 13" fill="none">
+            <rect x="0.6" y="0.6" width="20.8" height="11.8" rx="3.2" stroke="#ef4444" stroke-width="1"/>
+            <rect x="22.6" y="3.75" width="2.4" height="5.5" rx="1.1" fill="#ef4444"/>
+            <rect x="1.8" y="1.8" width="2.2" height="9.4" rx="1.1" fill="#ef4444"/>
+          </svg>
+          <span>9W</span>
+        </div>
+        <div class="c-meta"><span class="c-dot red"></span><h4>Red</h4></div>
+        <span class="c-tag red">Low battery · < 10%</span>
+        <p>Turns red strictly below 10% while unplugged; 10–20% stays neutral monochrome.</p>
+      </article>
+    </div>
+
+    <div class="flow-legend">
+      <div class="flow-legend-top">
+        <h3>Four bands inside Power Flow</h3>
+        <span class="formula-pill">Wall = System + Battery</span>
+      </div>
+      <div class="band-grid">
+        <div class="b-card">
+          <div class="b-strip purple">52.3 W</div>
+          <h4>Purple · Wall input</h4>
+          <p>Measured DC power entering the Mac from the charger. Also represents direct mains power on battery-less Macs such as Mac Studio and Mac mini.</p>
+        </div>
+        <div class="b-card">
+          <div class="b-strip blue">12.8 W</div>
+          <h4>Blue · System load</h4>
+          <p>Power consumed by CPU, GPU, display, and memory combined, separated cleanly from battery charging when plugged in.</p>
+        </div>
+        <div class="b-card">
+          <div class="b-strip green">39.5 W</div>
+          <h4>Green · Battery charge</h4>
+          <p>Net wattage entering the battery after system draw is subtracted. Collapses to an idle line once full or paused.</p>
+        </div>
+        <div class="b-card">
+          <div class="b-strip orange">4.8 W</div>
+          <h4>Orange · Discharge / Assist</h4>
+          <p>Single orange band while running unplugged, or paired with the purple wall band feeding System together when a weak charger needs help.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
 <section class="sec" id="panels"><div class="wrap">
-  <div class="sec-head"><span class="num">01</span><div><h2>Five panels. One question: do the numbers add up?</h2><p>What the wall gives, what the system takes, what the battery gets — three figures that have to reconcile. When they don't, something is quietly drawing power.</p></div></div>
-  <div class="tabs"><input type="radio" name="panel" id="p1" checked><input type="radio" name="panel" id="p2"><input type="radio" name="panel" id="p3"><input type="radio" name="panel" id="p4"><input type="radio" name="panel" id="p5">
-    <div class="tabs-bar"><label for="p1">Power flow</label><label for="p2">System</label><label for="p3">History</label><label for="p4">Charger</label><label for="p5">Settings</label></div>
+  <div class="sec-head">
+    <span class="num">02</span>
+    <div>
+      <h2>Five panels, each focused on one view</h2>
+      <p>Navigation stays fixed at the top so buttons never jump between panels of different heights. Clicking the menu bar focuses the popover immediately so tabs switch on the first click, or use keys 1–5.</p>
+    </div>
+  </div>
+  <div class="tabs">
+    <input type="radio" name="panel" id="p1" checked>
+    <input type="radio" name="panel" id="p2">
+    <input type="radio" name="panel" id="p3">
+    <input type="radio" name="panel" id="p4">
+    <input type="radio" name="panel" id="p5">
+    <div class="tabs-bar">
+      <label for="p1">Power Flow</label>
+      <label for="p2">System</label>
+      <label for="p3">History</label>
+      <label for="p4">Adapter</label>
+      <label for="p5">Settings</label>
+    </div>
     <div class="tabs-body">
-        <article class="tab-p" data-i="1">
-          <figure class="tab-shot"><img src="../img/panel-flow-en.png" width="640" height="932"
-            alt="Power flow" loading="eager"></figure>
-          <div class="tab-copy">
-            <h3>Power flow</h3>
-            <p>A single band from the wall to the battery tells the whole story, and its thickness tracks the wattage. While charging it splits two ways, system and battery; when the charger can't keep up, the battery helps feed the system.</p>
-            <ul class="facts"><li>Three nodes: wall, system, battery</li><li>Band width uses a 0.7 power curve, so low wattages still read</li><li>Arrows at either end show which way the power flows</li></ul>
-          </div>
-        </article>
-        <article class="tab-p" data-i="2">
-          <figure class="tab-shot"><img src="../img/panel-monitor-en.png" width="640" height="932"
-            alt="System" loading="lazy"></figure>
-          <div class="tab-copy">
-            <h3>System</h3>
-            <p>CPU, GPU and memory load, plus a process list ranked by energy.</p>
-            <ul class="facts"><li>Live curves for CPU, GPU and memory</li><li>The process list reads rusage_info_v6 — no root</li><li>Energy differenced into watts</li></ul>
-          </div>
-        </article>
-        <article class="tab-p" data-i="3">
-          <figure class="tab-shot"><img src="../img/panel-history-en.png" width="640" height="932"
-            alt="History" loading="lazy"></figure>
-          <div class="tab-copy">
-            <h3>History</h3>
-            <p>How much went in last time in Wh, how much each day this week, and a one-click CSV export.</p>
-            <ul class="facts"><li>Written straight to SQLite — nothing lost at midnight</li><li>The last session stays after you unplug</li><li>A failed export says why — it never fakes success</li></ul>
-          </div>
-        </article>
-        <article class="tab-p" data-i="4">
-          <figure class="tab-shot"><img src="../img/panel-adapter-en.png" width="640" height="932"
-            alt="Charger" loading="lazy"></figure>
-          <div class="tab-copy">
-            <h3>Charger</h3>
-            <p>The volts and amps it negotiated, which PD tiers it offers, and why it isn't running flat out.</p>
-            <ul class="facts"><li>Vendor and model (not every charger reports them)</li><li>The PD table marks the tier in use</li><li>When it falls short you get a reason: trickle, thermal, or the cable</li></ul>
-          </div>
-        </article>
-        <article class="tab-p" data-i="5">
-          <figure class="tab-shot"><img src="../img/panel-settings-en.png" width="640" height="932"
-            alt="Settings" loading="lazy"></figure>
-          <div class="tab-copy">
-            <h3>Settings</h3>
-            <p>Sample interval, history retention, alert thresholds, what the menu bar shows, and language.</p>
-            <ul class="facts"><li>The menu bar can show icon, percentage and wattage</li><li>Four kinds of alert: low, full, hot, slow</li><li>简体 / 繁體 / English</li></ul>
-          </div>
-        </article></div>
+      <article class="tab-p" data-i="1">
+        <figure class="tab-shot"><img src="../img/panel-flow-en.png?v=300" width="648" height="690" alt="Power Flow" loading="eager"></figure>
+        <div class="tab-copy">
+          <h3>Power Flow</h3>
+          <p>Puts wall, system, and battery power alongside the bottom charger bar in one view. Charging splits into System and Battery; if the charger cannot keep up, both feed System together.</p>
+          <ul class="facts"><li>Samples hardware sensors once a second rather than waiting 30–60 s for system battery telemetry</li><li>Bottom adapter bar shows negotiated gear and live load, and jumps straight to Adapter on click</li><li>Hides unused sections unplugged or on desktop Macs and tightens panel height automatically</li></ul>
+        </div>
+      </article>
+      <article class="tab-p" data-i="2">
+        <figure class="tab-shot"><img src="../img/panel-monitor-en.png?v=300" width="648" height="1074" alt="System" loading="lazy"></figure>
+        <div class="tab-copy">
+          <h3>System Monitor</h3>
+          <p>Combines CPU, GPU, and memory pressure with battery health, cycle count, temperature, a 5-minute power curve, and an app-grouped energy ranking.</p>
+          <ul class="facts"><li>Battery health, cycles, and temperature sit below system load, with actual vs. design mAh on hover</li><li>Groups helper processes under their parent .app and turns macOS background daemons into readable names</li><li>Auto-scales from mW to W with dedicated per-app bars, requiring zero root privileges</li></ul>
+        </div>
+      </article>
+      <article class="tab-p" data-i="3">
+        <figure class="tab-shot"><img src="../img/panel-history-en.png?v=300" width="648" height="906" alt="History" loading="lazy"></figure>
+        <div class="tab-copy">
+          <h3>Charging History</h3>
+          <p>Logs Wh added, average watts, peak watts, and duration for your latest charge alongside a 7-day bar chart, stored in local SQLite with CSV export.</p>
+          <ul class="facts"><li>Time-weighted integration skips sleep gaps over 90 seconds so overnight sessions never inflate Wh totals</li><li>Retains the last completed charging curve even after unplugging</li><li>Runs CSV export in the background and reports empty history or write errors directly</li></ul>
+        </div>
+      </article>
+      <article class="tab-p" data-i="4">
+        <figure class="tab-shot"><img src="../img/panel-adapter-en.png?v=300" width="648" height="882" alt="Adapter" loading="lazy"></figure>
+        <div class="tab-copy">
+          <h3>Adapter</h3>
+          <p>Displays live wall draw against kit capacity at the top, followed by real-time voltage, current, and negotiated cap cards, the full PD tier table, and a clear charge verdict.</p>
+          <ul class="facts"><li>Shows live voltage, current, and negotiated cap side by side, highlighting the cap in orange whenever negotiation falls below kit max</li><li>Lists every advertised PDO tier from 5 V to 20 V and highlights the active tier in green</li><li>Combines charge level, temperature, and slow-charge flags into a plain explanation such as taper, thermal limits, or cable limits</li></ul>
+        </div>
+      </article>
+      <article class="tab-p" data-i="5">
+        <figure class="tab-shot"><img src="../img/panel-settings-en.png?v=300" width="648" height="1046" alt="Settings" loading="lazy"></figure>
+        <div class="tab-copy">
+          <h3>Settings</h3>
+          <p>Grouped like macOS System Settings with every option visible at once. Press Command-, to open Settings or Esc to dismiss.</p>
+          <ul class="facts"><li>Four menu bar styles (percentage + watts, percentage only, watts only, icon only) that apply immediately</li><li>Five configurable alerts with hysteresis so values near a threshold never trigger repeated notifications</li><li>Built-in Simplified Chinese, Traditional Chinese, and English UI with native macOS Login Items</li></ul>
+        </div>
+      </article>
+    </div>
   </div>
 </div></section>
 
 <section class="sec" id="anatomy"><div class="wrap">
-  <div class="sec-head"><span class="num">02</span><div><h2>The software, drawn as a machine</h2><p>A shunt that turns current into a voltage, a needle dial that reads it, a paper recorder that draws the curve, a ratchet that steps once a second, a bell that rings when something is wrong. Every module maps to a part on the bench — and you can drag the load around.</p></div></div>
+  <div class="sec-head">
+    <span class="num">03</span>
+    <div>
+      <h2>The software, drawn as a machine</h2>
+      <p>A shunt turning current into voltage, a needle meter reading it, a strip recorder drawing the curve, a 1-second ratchet, and an alarm bell. Drag the load below to test it.</p>
+    </div>
+  </div>
   <div class="anatomy">
     <iframe id="pb" src="../assets/powerbench.html?embed=1" title="PowerPulse anatomy" loading="lazy" height="880" scrolling="no"></iframe>
     <div class="anatomy-foot"><span>Fig 1 · Power bench · interactive</span><a href="../assets/powerbench.html">Open on its own ↗</a></div>
   </div>
-  <div class="keys"><div class="key"><i class="k1"></i><span>Orange parts move: the needle, the pen, the hammer, the ratchet stepping once a second</span></div><div class="key"><i class="k2"></i><span>Shunt and sampling coil: current becomes millivolts, then a reading</span></div><div class="key"><i class="k3"></i><span>Cast bench plate, feet, rule and name plate</span></div></div>
-</div></section>
-
-<section class="sec" id="features"><div class="wrap">
-  <div class="sec-head"><span class="num">03</span><div><h2>Everything it needs. Nothing it doesn't.</h2><p>No account, no cloud sync, no "you might also like". The data stays on this Mac.</p></div></div>
-  <div class="bento"><div class="cell w3 tint"><h3>Once a second</h3><p>Sampling, menu bar and widget share one clock. Plug in and it shows up right away, not on the next tick.</p><div class="tick"><b>1 s</b><span>·</span><span>sampling clock</span></div></div><div class="cell w3"><h3>Charger check-up</h3><p>Negotiated volts and amps, the PD tier table, vendor and model. When it falls short you get a conclusion, not a raw error code.</p><div class="pill-row"><span class="pill">5V · 3A</span><span class="pill">9V · 3A</span><span class="pill">12V · 3A</span><span class="pill">15V · 3A</span><span class="pill now">20V · 3A</span></div></div><div class="cell w2"><h3>Battery health</h3><p>Cycle count, real full capacity, design capacity, current temperature.</p><div class="bar"><i></i></div><div class="tick"><b>92.9%</b><span>·</span><span>design capacity</span></div></div><div class="cell w2"><h3>30-day history</h3><p>SQLite with WAL, one row per sample, older entries rolled up periodically.</p></div><div class="cell w2"><h3>Desktop widget</h3><p>Current wattage and charge level without opening the panel.</p></div></div>
+  <div class="keys">
+    <div class="key"><i class="k1"></i><span>Orange moving parts: the needle, pen, hammer, and 1 s ratchet</span></div>
+    <div class="key"><i class="k2"></i><span>Blue sense path: shunt and sampling coil feeding readings into the dial</span></div>
+    <div class="key"><i class="k3"></i><span>Cast bench plate, feet, rule, and nameplate</span></div>
+  </div>
 </div></section>
 
 <section class="sec" id="specs"><div class="wrap">
-  <div class="sec-head"><span class="num">04</span><div><h2>Where the numbers come from</h2><p>No estimates. Everything is read from the system's own registers.</p></div></div>
+  <div class="sec-head">
+    <span class="num">04</span>
+    <div>
+      <h2>Where the numbers come from</h2>
+      <p>No estimates. Every figure is read from macOS hardware registers. Below are the exact interfaces and measured app overhead.</p>
+    </div>
+  </div>
   <div class="specs">
-    <div class="rows-wrap"><div class="rows-head"><span>Module</span><span>How it's read</span></div><dl class="rows"><div><dt>Power &amp; battery</dt><dd>IOKit's <code>AppleSmartBattery</code>: instantaneous power, volts and amps, cycle count, temperature</dd></div><div><dt>Charger</dt><dd><code>AdapterDetails</code> and <code>UsbHvcMenu</code>: negotiated tier, PD capability list, vendor and model</dd></div><div><dt>Per-process energy</dt><dd><code>ri_energy_nj</code> from <code>rusage_info_v6</code>, differenced — no root needed</dd></div><div><dt>History</dt><dd>SQLite with WAL, one row per sample, logs merged on launch</dd></div><div><dt>Rendering</dt><dd>Pure AppKit. The glass popover and the flow diagram are both drawn in <code>draw(_:)</code></dd></div><div><dt>Widget</dt><dd>WidgetKit, reading a snapshot the app writes into an App Group</dd></div></dl></div>
-    <div class="side">
-      <h3>It has to be frugal too</h3>
-      <dl><div><dt>Idle CPU</dt><dd>0.4%</dd></div><div><dt>Memory</dt><dd>21 MB</dd></div><div><dt>Flow page open</dt><dd>6%</dd></div><div><dt>Sampling</dt><dd>1 s</dd></div></dl>
-      <p class="note">Pure AppKit — no SwiftUI, no third-party dependencies. A power monitor shouldn't be the thing draining your battery.</p>
+    <div class="rows-wrap">
+      <div class="rows-head"><span>Module</span><span>How it's read</span></div>
+      <dl class="rows">
+        <div><dt>Wall input</dt><dd>AppleSMC <code>PDTR</code> (live <code>VD0R × ID0R</code> DC-in), falling back to <code>SystemPowerIn</code> or <code>System + Battery</code></dd></div>
+        <div><dt>Battery & system</dt><dd>Direct 1 Hz SMC <code>B0AC × B0AV</code> shunt; plugged-in system draw takes same-tick <code>PDTR − B0W</code> to avoid <code>PSTR</code>'s ~1 s lag; cycles and temp from <code>AppleSmartBattery</code></dd></div>
+        <div><dt>Adapter</dt><dd>IOKit <code>AdapterDetails</code> and <code>UsbHvcMenu</code> for negotiated gear and PDO tiers, plus live SMC <code>VD0R</code> and <code>ID0R</code></dd></div>
+        <div><dt>Process energy</dt><dd>Differenced <code>ri_energy_nj</code> from <code>rusage_info_v6</code> converted to mW/W and grouped by parent <code>.app</code> via <code>proc_pidpath</code>, no root</dd></div>
+        <div><dt>History store</dt><dd>Local SQLite + WAL writing only on meaningful power deltas (~3,000 rows/day), pruning after 30 days</dd></div>
+        <div><dt>UI & Widget</dt><dd>Pure AppKit with zero third-party dependencies; desktop widget reads throttled snapshots through WidgetKit</dd></div>
+      </dl>
+    </div>
+    <div class="side-stack">
+      <div class="side">
+        <h3>It has to be frugal too</h3>
+        <dl>
+          <div><dt>Popover closed</dt><dd>0.4%</dd></div>
+          <div><dt>Idle memory</dt><dd>20 MB</dd></div>
+          <div><dt>Flow animation open</dt><dd>2–3.5%</dd></div>
+          <div><dt>Sampling interval</dt><dd>1 s</dd></div>
+        </dl>
+        <p class="note">Animations stop as soon as the popover closes, menu bar icons are cached by state, and screen sleep drops polling to 15 s.</p>
+      </div>
+      <div class="side">
+        <h3>Everything stays local</h3>
+        <p class="note" style="margin-top:0">Offline by default with no account or telemetry, contacting GitHub only when you click Check for Updates. Uninstall by deleting the app and its Application Support folder.</p>
+      </div>
     </div>
   </div>
 </div></section>
 
 <section class="sec" id="download"><div class="wrap">
   <div class="dl">
-    <img src="../img/appicon.png" alt="PowerPulse icon">
-    <div><h2>Install once, live in the menu bar</h2><p>No installer — drag it into Applications. The build isn't notarized, so macOS blocks the first launch once.</p><div class="meta"><span>v2.1.8</span><span>.zip</span><span>686 KB</span><span>macOS 14.0+</span><span>Apple Silicon</span><span>MIT</span></div><p class="dl-note">Laptops show the battery and charging; desktops (Mac Studio / mini / Pro) have no battery, so total draw comes from the SMC.<br>Ad-hoc signed, not notarized: if the first launch is blocked, allow it in System Settings → Privacy &amp; Security.</p>
-      <div class="dl-cmd"><span>Or install it in one line — Terminal downloads carry no quarantine flag, so nothing pops up:</span><code>curl -fsSL https://powerpulse.qijunhao.xyz/install.sh | bash</code></div></div>
+    <img src="../img/appicon.png" alt="PowerPulse icon" width="76" height="76">
+    <div>
+      <h2>Install once, live in the menu bar</h2>
+      <p>No installer — drag into Applications, or run the one-line command below so macOS skips the quarantine prompt.</p>
+      <div class="meta">
+        <span>v3.0.0</span><span>.zip</span><span>787 KB</span><span>macOS 14.0+</span><span>Apple Silicon</span><span>MIT</span>
+      </div>
+      <p class="dl-note">Laptops get full power flow, battery health, and adapter checks; desktops (Mac Studio, Mac mini, Mac Pro) read total draw from the SMC. Browser downloads are ad-hoc signed: allow once in System Settings → Privacy & Security.</p>
+      <div class="dl-cmd">
+        <span>Install or upgrade in one line (no quarantine flag):</span>
+        <div class="cmd-box">
+          <code id="installCmd">curl -fsSL https://powerpulse.qijunhao.xyz/install.sh | bash</code>
+          <button type="button" class="copy-btn" id="copyBtn" data-ok="Copied">Copy</button>
+        </div>
+      </div>
+    </div>
     <div class="dl-cta">
-      <a class="btn btn-primary" href="https://github.com/777cola/PowerPulse/releases/latest">Download 2.1.8</a>
+      <a class="btn btn-primary" href="https://github.com/777cola/PowerPulse/releases/latest">Download 3.0.0</a>
+      <a class="btn btn-ghost" href="https://github.com/777cola/PowerPulse">View source</a>
     </div>
   </div>
-  <details class="build" id="build" open>
+  <details class="build" id="build">
     <summary>Build from source</summary>
-    <pre><span class="c"># needs macOS 14+ and the command line tools</span>
+    <pre><span class="c"># Requires macOS 14+ and Command Line Tools</span>
 git clone https://github.com/777cola/PowerPulse.git
 cd PowerPulse &amp;&amp; ./build_app.sh
-<span class="c"># produces PowerPulse.app and the widget</span></pre>
+<span class="c"># Produces PowerPulse.app with the embedded widget</span></pre>
   </details>
 </div></section>
 </main>
 
 <footer class="foot"><div class="wrap foot-in">
-  <a class="brand" href="../index.html"><img src="../img/appicon.png" alt=""><span>PowerPulse</span></a>
-  <span>© 2026 AutumnPants · PowerPulse</span>
-  <div class="foot-links"><a href="https://github.com/777cola/PowerPulse">GitHub</a><a href="https://github.com/777cola/PowerPulse/issues">Issues</a><a href="https://github.com/777cola/PowerPulse/blob/main/LICENSE">MIT</a></div>
+  <a class="brand" href="../index.html"><img src="../img/appicon.png" alt="" width="24" height="24"><span>PowerPulse</span></a>
+  <span>© 2026 AutumnPants · PowerPulse 3.0.0</span>
+  <div class="foot-links">
+    <a href="https://github.com/777cola/PowerPulse">GitHub</a>
+    <a href="https://github.com/777cola/PowerPulse/issues">Issues</a>
+    <a href="https://github.com/777cola/PowerPulse/blob/main/LICENSE">MIT</a>
+  </div>
 </div></footer>
 
 <script>
 (function(){
+  /* 解剖图 iframe 高度同步 */
   var f=document.getElementById('pb');
   addEventListener('message',function(e){
     if(!e.data||e.data.type!=='pb-height')return;
     var h=Math.max(420,Math.min(1200,Math.round(e.data.h)+2));
-    if(Math.abs(f.getBoundingClientRect().height-h)>3)f.style.height=h+'px';
+    if(f&&Math.abs(f.getBoundingClientRect().height-h)>3)f.style.height=h+'px';
   });
-})();
-</script>
 
-<!-- 导航跟随：滚到哪一节，导航对应项点亮（含页底判最后一节） -->
-<script>
-(function(){
-  var nav = document.querySelector('.nav');
-  var links = [].slice.call(document.querySelectorAll('.nav-links a'));
-  if (!links.length) return;
-  var secs = links.map(function(a){ return document.getElementById(a.getAttribute('href').slice(1)); });
-  function spy(){
-    var line = scrollY + (nav ? nav.offsetHeight : 62) + 80, best = -1;
-    for (var i = 0; i < secs.length; i++) {
-      var s = secs[i];
-      if (s && Math.round(s.getBoundingClientRect().top + scrollY) <= line) best = i;
-    }
-    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) best = secs.length - 1;
-    for (var j = 0; j < links.length; j++) links[j].classList.toggle('on', j === best);
+  /* 颜色说明：深色 / 浅色菜单栏实景预览切换 */
+  var shell=document.getElementById('colorShell');
+  if(shell){
+    var modeBtns=shell.querySelectorAll('[data-bar-set]');
+    modeBtns.forEach(function(btn){
+      btn.addEventListener('click',function(){
+        shell.setAttribute('data-bar',btn.getAttribute('data-bar-set'));
+        modeBtns.forEach(function(b){b.classList.toggle('on',b===btn);});
+      });
+    });
   }
-  addEventListener('scroll', spy, {passive:true});
-  addEventListener('resize', spy);
-  addEventListener('load', spy);
-  spy();
-})();
-</script>
 
-<!-- 语言切换：先播完胶囊展开动画，再跳转（三个语言是三张静态页） -->
-<script>
-(function(){
-  var links = document.querySelectorAll('.lang a');
-  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  links.forEach(function(a){
-    a.addEventListener('click', function(e){
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  /* 一键复制安装命令 */
+  var copyBtn=document.getElementById('copyBtn');
+  var cmdEl=document.getElementById('installCmd');
+  if(copyBtn&&cmdEl){
+    var orig=copyBtn.textContent;
+    copyBtn.addEventListener('click',function(){
+      var txt=cmdEl.textContent.trim();
+      var done=function(){
+        copyBtn.textContent=copyBtn.getAttribute('data-ok');
+        copyBtn.classList.add('ok');
+        setTimeout(function(){copyBtn.textContent=orig;copyBtn.classList.remove('ok');},1600);
+      };
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(done,function(){});
+      }else{
+        var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
+        try{document.execCommand('copy');done();}catch(e){}
+        document.body.removeChild(ta);
+      }
+    });
+  }
+
+  /* 导航滚动跟随 */
+  var nav=document.querySelector('.nav');
+  var links=[].slice.call(document.querySelectorAll('.nav-links a'));
+  if(links.length){
+    var secs=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));});
+    function spy(){
+      var line=scrollY+(nav?nav.offsetHeight:64)+90,best=-1;
+      for(var i=0;i<secs.length;i++){
+        var s=secs[i];
+        if(s&&Math.round(s.getBoundingClientRect().top+scrollY)<=line)best=i;
+      }
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)best=secs.length-1;
+      for(var j=0;j<links.length;j++)links[j].classList.toggle('on',j===best);
+    }
+    addEventListener('scroll',spy,{passive:true});
+    addEventListener('resize',spy);
+    addEventListener('load',spy);
+    spy();
+  }
+
+  /* 语言切换平滑展开 */
+  var langLinks=document.querySelectorAll('.lang a');
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  langLinks.forEach(function(a){
+    a.addEventListener('click',function(e){
+      if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
       e.preventDefault();
-      if (a.classList.contains('on')) return;
-      links.forEach(function(x){ x.classList.remove('on'); });
+      if(a.classList.contains('on'))return;
+      langLinks.forEach(function(x){x.classList.remove('on');});
       a.classList.add('on');
-      setTimeout(function(){ location.href = a.href; }, reduce ? 0 : 280);
+      setTimeout(function(){location.href=a.href;},reduce?0:240);
     });
   });
 })();

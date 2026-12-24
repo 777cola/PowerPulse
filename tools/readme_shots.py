@@ -22,7 +22,7 @@ THEMES = {
     "light": {"top": (247, 249, 252), "bottom": (238, 242, 248), "border": (26, 75, 140, 46)},
     "dark": {"top": (26, 33, 46), "bottom": (10, 13, 18), "border": (255, 255, 255, 26)},
 }
-RADIUS = 28
+RADIUS = 44   # 22pt @2x，与底部 Tab 选中胶囊（16pt @2x = 32px，内缩 6pt = 12px）严格同心：44 - 12 = 32
 
 
 def backdrop(w: int, h: int, top, bottom) -> Image.Image:
@@ -48,7 +48,7 @@ def compose(panel_path: Path, theme: dict, dst: Path) -> None:
     ImageDraw.Draw(out).rounded_rectangle([0, 0, w - 1, h - 1], radius=RADIUS,
                                           outline=theme["border"], width=2)
 
-    out.convert("RGB").save(dst, optimize=True)
+    out.save(dst, optimize=True)
     print(f"{dst.name} {out.size} {dst.stat().st_size // 1024} KB")
 
 

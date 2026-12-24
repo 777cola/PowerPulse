@@ -44,9 +44,11 @@ struct WidgetView: View {
 
     private var accent: Color {
         if !s.hasBattery { return .blue }
+        if s.charging && s.percent >= 100 && s.batteryW < 1 { return .purple }
         if s.charging { return .green }
+        if s.plugged && s.draining { return .orange }
         if s.plugged { return .purple }
-        return s.percent <= 20 ? .red : .primary
+        return s.percent < 10 ? .red : .primary
     }
 
     var body: some View {
@@ -70,27 +72,48 @@ struct WidgetView: View {
                 Spacer(minLength: 0)
             }
             Spacer(minLength: 0)
-            HStack(alignment: .firstTextBaseline, spacing: 1) {
-                Text(percentText)
-                    .font(.system(size: 40, weight: .light, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(.primary)
-                Text("%")
-                    .font(.system(size: 15, weight: .regular, design: .rounded))
-                    .foregroundStyle(.secondary)
+            if s.hasBattery {
+                HStack(alignment: .firstTextBaseline, spacing: 1) {
+                    Text(percentText)
+                        .font(.system(size: 40, weight: .light, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(.primary)
+                    Text("%")
+                        .font(.system(size: 15, weight: .regular, design: .rounded))
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    Text(s.systemW > 0.2 ? "\(Int(s.systemW.rounded()))" : "—")
+                        .font(.system(size: 40, weight: .light, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(.primary)
+                    if s.systemW > 0.2 {
+                        Text("W")
+                            .font(.system(size: 15, weight: .regular, design: .rounded))
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
             Spacer(minLength: 0)
-            HStack(spacing: 4) {
-                Image(systemName: "bolt.fill")
-                    .font(.system(size: 9))
-                    .foregroundStyle(accent)
-                Text("\(Int(s.plugged ? s.wallW.rounded() : s.systemW.rounded())) W")
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .monospacedDigit()
-                Spacer(minLength: 0)
-                Text(s.plugged ? s.text.gear(Int(s.adapterW), Int(s.adapterMax)) : s.text.rest(s.timeToEmpty))
+            if s.hasBattery {
+                HStack(spacing: 4) {
+                    Image(systemName: "bolt.fill")
+                        .font(.system(size: 9))
+                        .foregroundStyle(accent)
+                    Text("\(Int(s.plugged ? s.wallW.rounded() : s.systemW.rounded())) W")
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .monospacedDigit()
+                    Spacer(minLength: 0)
+                    Text(s.plugged ? s.text.gear(Int(s.adapterW), Int(s.adapterMax)) : s.text.rest(s.timeToEmpty))
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Text(s.text.noBattery)
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
         }
     }
@@ -105,33 +128,53 @@ struct WidgetView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text(s.plugged ? s.text.kitMax(Int(s.adapterMax)) : s.text.health(String(format: "%.0f", s.health)))
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
+                if s.hasBattery {
+                    Text(s.plugged ? s.text.kitMax(Int(s.adapterMax)) : s.text.health(String(format: "%.0f", s.health)))
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                }
             }
             HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(percentText)
-                    .font(.system(size: 34, weight: .light, design: .rounded))
-                    .monospacedDigit()
-                Text("%")
-                    .font(.system(size: 14, design: .rounded))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(s.text.wall(Int(s.wallW.rounded())))
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                if s.hasBattery {
+                    Text(percentText)
+                        .font(.system(size: 34, weight: .light, design: .rounded))
                         .monospacedDigit()
-                    Text(s.text.system(Int(s.systemW.rounded())))
-                        .font(.system(size: 11))
+                    Text("%")
+                        .font(.system(size: 14, design: .rounded))
                         .foregroundStyle(.secondary)
+                } else {
+                    Text(s.systemW > 0.2 ? "\(Int(s.systemW.rounded()))" : "—")
+                        .font(.system(size: 34, weight: .light, design: .rounded))
+                        .monospacedDigit()
+                    if s.systemW > 0.2 {
+                        Text("W")
+                            .font(.system(size: 14, design: .rounded))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer()
+                if s.hasBattery {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(s.text.wall(Int(s.wallW.rounded())))
+                            .font(.system(size: 12, weight: .medium, design: .rounded))
+                            .monospacedDigit()
+                        Text(s.text.system(Int(s.systemW.rounded())))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
+                } else {
+                    Text(s.systemW > 0.2 ? s.text.system(Int(s.systemW.rounded())) : "—")
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
                 }
             }
             // 电量条（台式机没有）
             if s.hasBattery {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(Color.primary.opacity(0.09))
-                        Capsule().fill(accent.opacity(0.75))
+                        Capsule(style: .continuous).fill(Color.primary.opacity(0.09))
+                        Capsule(style: .continuous).fill(accent.opacity(0.75))
                             .frame(width: max(geo.size.width * CGFloat(min(max(s.percent, 0), 100)) / 100, 4))
                     }
                 }
@@ -155,8 +198,11 @@ struct WidgetView: View {
     private var batteryLine: String {
         guard s.hasBattery else { return s.text.noBattery }
         let w = String(format: "%.1f", s.batteryW)
-        if s.charging {
+        if s.charging && !(s.percent >= 100 && s.batteryW < 1) {
             return s.text.into(w, s.text.toFull(s.timeToFull))
+        }
+        if s.plugged && !s.draining {
+            return s.percent >= 99 ? s.text.full : s.text.pluggedIn
         }
         return s.text.out(w, s.text.rest(s.timeToEmpty))
     }
@@ -172,7 +218,7 @@ struct PowerPulseWidget: Widget {
                 .containerBackground(.regularMaterial, for: .widget)
         }
         .configurationDisplayName("PowerPulse")
-        .description("电池电量、实时功率与充电器档位")
+        .description(LocalizedStringResource("widget.description", defaultValue: "Battery level, live wattage, and charger tiers"))
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

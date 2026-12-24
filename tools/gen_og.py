@@ -79,10 +79,10 @@ card = Image.new("RGBA", (sw + 24, 600), (0, 0, 0, 0))
 card.paste(shot, (12, 12))
 mask = Image.new("L", card.size, 0)
 md = ImageDraw.Draw(mask)
-md.rounded_rectangle((12, 12, 12 + sw, 12 + shot.height), 18, fill=255)
+md.rounded_rectangle((12, 12, 12 + sw, 12 + shot.height), 22, fill=255)
 shadow = Image.new("RGBA", card.size, (0, 0, 0, 0))
 sd = ImageDraw.Draw(shadow)
-sd.rounded_rectangle((14, 20, 14 + sw, 20 + shot.height), 20, fill=(16, 44, 84, 70))
+sd.rounded_rectangle((12, 18, 12 + sw, 18 + shot.height), 24, fill=(16, 44, 84, 70))
 shadow = shadow.filter(ImageFilter.GaussianBlur(18))
 
 px, py = 596, 44
@@ -90,7 +90,7 @@ img.paste(shadow, (px - 12, py - 12), shadow)
 rounded = Image.new("RGBA", (sw, shot.height), (0, 0, 0, 0))
 rounded.paste(shot, (0, 0))
 rmask = Image.new("L", (sw, shot.height), 0)
-ImageDraw.Draw(rmask).rounded_rectangle((0, 0, sw, shot.height), 18, fill=255)
+ImageDraw.Draw(rmask).rounded_rectangle((0, 0, sw, shot.height), 22, fill=255)
 img.paste(rounded, (px, py), rmask)
 
 # 右下角橙色小注

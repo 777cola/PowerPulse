@@ -5,7 +5,7 @@ import UserNotifications
 
 // MARK: - 通知
 
-final class Notifier {
+final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     static let shared = Notifier()
     private var authorized = false
     private var low20 = false
@@ -15,36 +15,75 @@ final class Notifier {
     private var anomalyFired = false
     private var wasPlugged: Bool?
 
+    var onPostForTest: ((String, String, String) -> Void)?
+    var authorizedOverrideForTest: Bool?
+
+    override private init() {
+        super.init()
+    }
+
+    func resetForTesting() {
+        low20 = false
+        low10 = false
+        fullFired = false
+        heatFired = false
+        anomalyFired = false
+        wasPlugged = nil
+        onPostForTest = nil
+        authorizedOverrideForTest = nil
+    }
+
     func setUp() {
         guard Bundle.main.bundleIdentifier != nil else { return }
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { [weak self] ok, _ in
-            self?.authorized = ok
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        center.requestAuthorization(options: [.alert, .sound]) { [weak self] ok, _ in
+            DispatchQueue.main.async {
+                self?.authorized = ok
+            }
         }
     }
 
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
+    }
+
     private func post(_ title: String, _ body: String, id: String) {
-        guard authorized else { return }
+        guard authorizedOverrideForTest ?? (onPostForTest != nil ? true : authorized) else { return }
+        if let hook = onPostForTest {
+            hook(title, body, id)
+            return
+        }
         let c = UNMutableNotificationContent()
         c.title = title
         c.body = body
         c.sound = .default
-        let r = UNNotificationRequest(identifier: id + UUID().uuidString, content: c, trigger: nil)
+        let r = UNNotificationRequest(identifier: id, content: c, trigger: nil)
         UNUserNotificationCenter.current().add(r, withCompletionHandler: nil)
     }
 
     func evaluate(_ s: PowerSnapshot, adapter: AdapterInfo?, lang: Lang) {
+        guard s.hasBattery else { return }
         let set = Settings.shared
         if !s.isPluggedIn {
-            low20 = false; low10 = false; fullFired = false; heatFired = false; anomalyFired = false
+            fullFired = false
+            anomalyFired = false
         }
-        if set.notifyLow {
-            if s.percent <= 20, !low20, !s.isCharging {
+        if s.percent > 25 { low20 = false }
+        if s.percent > 15 { low10 = false }
+        if s.temperature > 0, s.temperature < set.heatThreshold - 3 {
+            heatFired = false
+        }
+        if set.notifyLow, !s.isCharging {
+            if s.percent <= 10, !low10 {
+                low10 = true
+                low20 = true
+                post(S.nCritTitle.v(lang), String(format: S.nCritBody.v(lang), s.percent), id: "crit")
+            } else if s.percent <= 20, !low20 {
                 low20 = true
                 post(S.nLowTitle.v(lang), String(format: S.nLowBody.v(lang), s.percent), id: "low")
-            }
-            if s.percent <= 10, !low10, !s.isCharging {
-                low10 = true
-                post(S.nCritTitle.v(lang), String(format: S.nCritBody.v(lang), s.percent), id: "crit")
             }
         }
         if set.notifyFull, s.percent >= 100, s.isPluggedIn, !fullFired {
@@ -53,10 +92,10 @@ final class Notifier {
         }
         if set.notifyUnplug, let prev = wasPlugged, prev == true, !s.isPluggedIn {
             post(S.nUnplugTitle.v(lang),
-                 String(format: S.nUnplugBody.v(lang), fmtClock(s.timeToEmpty)), id: "unplug")
+                 String(format: S.nUnplugBody.v(lang), fmtClock(s.timeToEmpty, lang)), id: "unplug")
         }
         // 不看是否在充电：电池放热跟充电方向无关，插着电却在补的时候更该提醒
-        if set.notifyHeat, s.temperature >= set.heatThreshold, !heatFired {
+        if set.notifyHeat, s.temperature > 0, s.temperature >= set.heatThreshold, !heatFired {
             heatFired = true
             post(S.nHeatTitle.v(lang), String(format: S.nHeatBody.v(lang), s.temperature), id: "heat")
         }
@@ -99,24 +138,43 @@ enum LoginItem {
 
 // MARK: - 更新检查
 
+enum UpdateResult {
+    case available(String)
+    case upToDate
+    case failed
+}
+
 enum UpdateChecker {
     static let repo = "777cola/PowerPulse"
 
-    static func check(_ done: @escaping (String?) -> Void) {
-        guard let url = URL(string: "https://api.github.com/repos/\(repo)/releases/latest") else { return done(nil) }
+    static func normalizeTag(_ tag: String) -> String {
+        (tag.hasPrefix("v") || tag.hasPrefix("V")) ? String(tag.dropFirst()) : tag
+    }
+
+    static func check(_ done: @escaping (UpdateResult) -> Void) {
+        guard let url = URL(string: "https://api.github.com/repos/\(repo)/releases/latest") else {
+            DispatchQueue.main.async { done(.failed) }
+            return
+        }
         var req = URLRequest(url: url)
         req.timeoutInterval = 8
         req.setValue("PowerPulse", forHTTPHeaderField: "User-Agent")
-        URLSession.shared.dataTask(with: req) { data, _, _ in
-            guard let data,
+        URLSession.shared.dataTask(with: req) { data, response, error in
+            guard error == nil,
+                  let http = response as? HTTPURLResponse,
+                  (200...299).contains(http.statusCode),
+                  let data,
                   let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let tag = obj["tag_name"] as? String else {
-                DispatchQueue.main.async { done(nil) }
+                DispatchQueue.main.async { done(.failed) }
                 return
             }
             let current = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
-            let latest = tag.replacingOccurrences(of: "v", with: "")
-            DispatchQueue.main.async { done(latest.compare(current, options: .numeric) == .orderedDescending ? latest : nil) }
+            let latest = normalizeTag(tag)
+            let result: UpdateResult = latest.compare(current, options: .numeric) == .orderedDescending
+                ? .available(latest)
+                : .upToDate
+            DispatchQueue.main.async { done(result) }
         }.resume()
     }
 }
@@ -128,6 +186,7 @@ final class PowerSourceWatcher {
     var onChange: (() -> Void)?
 
     func start() {
+        stop()
         let ctx = Unmanaged.passUnretained(self).toOpaque()
         guard let s = IOPSNotificationCreateRunLoopSource({ context in
             guard let context else { return }
@@ -136,5 +195,16 @@ final class PowerSourceWatcher {
         }, ctx)?.takeRetainedValue() else { return }
         source = s
         CFRunLoopAddSource(CFRunLoopGetMain(), s, .defaultMode)
+    }
+
+    func stop() {
+        if let s = source {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), s, .defaultMode)
+            source = nil
+        }
+    }
+
+    deinit {
+        stop()
     }
 }
