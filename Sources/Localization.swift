@@ -71,6 +71,7 @@ enum S {
     static let plugHint = Tri("插上充电器，这里会显示实时输入功率与支持档位", "插上充電器，這裡會顯示即時輸入功率與支援檔位", "Plug in to see live input power and PD tiers")
     static let wirelessCharging = Tri("无线充电，功率不可控", "無線充電，功率不可控", "Wireless charging")
     static let vThermal = Tri("电池温度偏高，系统已在降功率保护", "電池溫度偏高，系統已在降功率保護", "Charging limited by battery temperature")
+    static let vLowTemperature = Tri("电池温度偏低，持续使用有助于恢复正常温度","電池溫度偏低，持續使用有助於恢復正常溫度","Battery temperature is too low. Continue using your device to warm it up")
     static let vSlow = Tri("充电速度受限，可能是线材或充电头档位不够", "充電速度受限，可能是線材或充電頭檔位不夠", "Charging speed limited — cable or adapter tier")
     static let vTaper = Tri("后段充电，功率会逐步下降，属正常", "後段充電，功率會逐步下降，屬正常", "Late-stage charging — power tapers off by design")
     static let vFull = Tri("接近充满，功率自然降低", "接近充滿，功率自然降低", "Nearly full — power tapers off")

@@ -117,6 +117,10 @@ struct AdapterInfo {
             let missing = max(snap.batteryW, 0)
             return (String(format: S.vShort.v(lang), missing), 2)
         }
+        if snap.temperature <= 10 {
+            return (S.vLowTemperature.v(lang), 1)
+        }
+        //不清楚这个变量具体用途，如果存在在42度以下但系统因其他原因限制充电功率的情况，是否应该单独列开
         if snap.thermallyLimited != 0 || snap.temperature >= 42 {
             return (S.vThermal.v(lang), 2)
         }
