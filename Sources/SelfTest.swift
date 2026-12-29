@@ -233,6 +233,22 @@ enum SelfTest {
             check("nLowBody[\(l.rawValue)]", lowStr.contains("18%") && !lowStr.contains("e+"), lowStr)
             check("nCritBody[\(l.rawValue)]", critStr.contains("9%") && !critStr.contains("e+"), critStr)
         }
+        // 温度限充按冷热分开（#3）
+        for l in Lang.allCases {
+            Settings.shared.lang = l
+            var t = chgSnap
+            t.thermallyLimited = 1; t.temperature = 4.8
+            let cold = limitedAdapter.verdict(snap: t)
+            check("verdict·4.8℃ 限充报偏低[\(l.rawValue)]", cold.text == S.vCold.v(l) && cold.level == 1, cold.text)
+            t.temperature = 38
+            check("verdict·38℃ 限充报偏高[\(l.rawValue)]", limitedAdapter.verdict(snap: t).text == S.vThermal.v(l))
+            t.temperature = 0
+            check("verdict·读不到温度沿用偏高[\(l.rawValue)]", limitedAdapter.verdict(snap: t).text == S.vThermal.v(l))
+            t.thermallyLimited = 0; t.temperature = 8
+            let calm = limitedAdapter.verdict(snap: t)
+            check("verdict·8℃ 未限充不报温度[\(l.rawValue)]",
+                  calm.text != S.vCold.v(l) && calm.text != S.vThermal.v(l), calm.text)
+        }
         Settings.shared.lang = origLang
 
         // 3. Notifier 迟滞逻辑

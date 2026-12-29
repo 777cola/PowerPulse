@@ -31,8 +31,8 @@ if [ -n "$APP_GROUP" ] && [ -n "$APP_PROFILE" ] && [ -n "$WIDGET_PROFILE" ]; the
   WIDGET_HAS_GROUP=1
 fi
 APP_DIR="$PROJECT_DIR/$APP_NAME.app"
-VERSION="${VERSION:-3.0.0}"
-BUILD_NUM="${BUILD_NUM:-300}"
+VERSION="${VERSION:-3.0.1}"
+BUILD_NUM="${BUILD_NUM:-301}"
 
 STAGE_DIR="$(mktemp -d /tmp/pp_build.XXXXXX)"
 APP_TMP_DEST=""

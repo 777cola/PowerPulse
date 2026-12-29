@@ -109,6 +109,9 @@ struct AdapterInfo {
         return trimmed
     }
 
+    /// 低于这个电池温度时，系统报的温度限充按低温处理（℃）
+    static let coldChargeC: Double = 15
+
     /// 体检结论：把"为什么没跑满"翻译成人话（level: 0 正常 1 提示 2 警告）
     func verdict(snap: PowerSnapshot) -> (text: String, level: Int) {
         let lang = Settings.shared.lang
@@ -118,6 +121,11 @@ struct AdapterInfo {
             return (String(format: S.vShort.v(lang), missing), 2)
         }
         if snap.thermallyLimited != 0 || snap.temperature >= 42 {
+            // 系统的温度限充冷热都会报，这里按电池温度分开（#3：4.8℃ 被报成偏高）
+            // temperature == 0 是读不到，沿用偏高提示，不猜成低温
+            if snap.temperature > 0 && snap.temperature < Self.coldChargeC {
+                return (S.vCold.v(lang), 1)
+            }
             return (S.vThermal.v(lang), 2)
         }
         if snap.slowChargingReason != 0 {
