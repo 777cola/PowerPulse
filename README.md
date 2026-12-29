@@ -210,7 +210,7 @@ Sources/
   PanelSettings.swift       设置页（系统设置风格分组卡片与登录项同步）
   PopoverController.swift   顶对齐零跳动弹窗骨架、外观强同步与键盘快捷键
   StatusBarController.swift 菜单栏状态项与深浅色自适应电池图标
-  SelfTest.swift            117 项核心单测、离屏渲染与布局溢出巡检
+  SelfTest.swift            129 项核心单测、离屏渲染与布局溢出巡检
 SourcesWidget/
   WidgetSnapshot.swift      主程序与小组件共享快照
   PowerPulseWidget.swift    WidgetKit 时间线与视图
@@ -219,7 +219,7 @@ SourcesWidget/
 主程序内置离屏渲染与无界面测试，改完代码可直接用命令回归验证：
 
 ```bash
-./PowerPulse.app/Contents/MacOS/PowerPulse --derive-test                  # 117 项核心单测与布局回归
+./PowerPulse.app/Contents/MacOS/PowerPulse --derive-test                  # 129 项核心单测与布局回归
 ./PowerPulse.app/Contents/MacOS/PowerPulse --selftest /tmp/pp --dark --plugged
 ./PowerPulse.app/Contents/MacOS/PowerPulse --selftest /tmp/pp --dark --supplement
 ./PowerPulse.app/Contents/MacOS/PowerPulse --selftest /tmp/pp --dark --nobattery
