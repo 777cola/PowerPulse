@@ -22,20 +22,20 @@ add("foot_feedback", "反馈", "回報問題", None, "Issues")
 
 # ── Hero ──
 add("title",
-    "PowerPulse 3.0.1 · macOS 菜单栏电源监控",
-    "PowerPulse 3.0.1 · macOS 選單列電源監控",
+    "PowerPulse 3.0.2 · macOS 菜单栏电源监控",
+    "PowerPulse 3.0.2 · macOS 選單列電源監控",
     None,
-    "PowerPulse 3.0.1 · macOS menu bar power monitor")
+    "PowerPulse 3.0.2 · macOS menu bar power monitor")
 add("meta_desc",
     "实时采样，将墙插输出、系统功耗和电池充放拆开显示。",
     "即時取樣，將壁插輸出、系統功耗和電池充放拆開顯示。",
     None,
     "Live sampling that separates wall output, system draw, and battery flow.")
 add("eyebrow",
-    "macOS 菜单栏工具 · 3.0.1",
-    "macOS 選單列工具 · 3.0.1",
+    "macOS 菜单栏工具 · 3.0.2",
+    "macOS 選單列工具 · 3.0.2",
     None,
-    "macOS menu bar utility · 3.0.1")
+    "macOS menu bar utility · 3.0.2")
 add("h1_1", "菜单栏里，", "選單列裡，", None, "Every watt,")
 add("h1_2", "看清每一瓦。", "看清每一瓦。", None, "right in the menu bar.")
 add("hero_sub",
@@ -43,7 +43,7 @@ add("hero_sub",
     "即時取樣，將壁插輸出、系統功耗和電池充放拆開顯示。",
     None,
     "Live sampling that separates wall output, system draw, and battery flow.")
-add("cta_dl", "下载 3.0.1", "下載 3.0.1", None, "Download 3.0.1")
+add("cta_dl", "下载 3.0.2", "下載 3.0.2", None, "Download 3.0.2")
 add("cta_src", "查看源码", "檢視原始碼", None, "View source")
 add("m1", "每秒采样", "每秒取樣", None, "1 s sampling")
 add("m2", "无第三方依赖", "無第三方相依", None, "No dependencies")
@@ -371,7 +371,7 @@ add("dl_note",
 add("dl_cmd", "一行命令安装或升级（终端下载不带隔离标记）：", "一行命令安裝或升級（終端機下載不帶隔離標記）：", None, "Install or upgrade in one line (no quarantine flag):")
 add("copy_btn", "复制命令", "複製命令", None, "Copy")
 add("copy_ok", "已复制", "已複製", None, "Copied")
-add("dl_btn", "下载 3.0.1", "下載 3.0.1", None, "Download 3.0.1")
+add("dl_btn", "下载 3.0.2", "下載 3.0.2", None, "Download 3.0.2")
 add("build_summary", "从源码构建", "從原始碼建置", None, "Build from source")
 add("build_c1", "# 需要 macOS 14+ 与命令行工具（xcode-select --install）", "# 需要 macOS 14+ 與命令列工具（xcode-select --install）", None, "# Requires macOS 14+ and Command Line Tools")
 add("build_c2", "# 产出 PowerPulse.app 与桌面小组件", "# 產出 PowerPulse.app 與桌面小工具", None, "# Produces PowerPulse.app with the embedded widget")

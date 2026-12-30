@@ -173,11 +173,22 @@ final class MonitorPanel: Panel {
             if p.designCapacity > 0 && p.fullCapacity > 0 {
                 vitalsCard.toolTip = "\(p.fullCapacity) / \(p.designCapacity) mAh"
             }
-            if p.temperature > 0 {
-                let tc: NSColor = p.thermalLevel == 2 ? D.red : (p.thermalLevel == 1 ? D.orange : D.green)
-                let stateWord = p.thermalLevel == 2 ? S.hot.v(lang) : (p.thermalLevel == 1 ? S.warm.v(lang) : S.normal.v(lang))
-                tempBadge.update(text: String(format: "%.1f℃ · %@", p.temperature, stateWord),
-                                 symbol: "thermometer.medium", color: tc, fillAlpha: 0.11)
+            if let temp = p.temperature {
+                let tc: NSColor
+                let stateWord: String
+                let sym: String
+                switch p.thermalLevel {
+                case 2:
+                    tc = D.red; stateWord = S.hot.v(lang); sym = "thermometer.high"
+                case 1:
+                    tc = D.orange; stateWord = S.warm.v(lang); sym = "thermometer.medium"
+                case -1:
+                    tc = D.blue; stateWord = S.cold.v(lang); sym = "thermometer.snowflake"
+                default:
+                    tc = D.green; stateWord = S.normal.v(lang); sym = "thermometer.medium"
+                }
+                tempBadge.update(text: String(format: "%.1f℃ · %@", temp, stateWord),
+                                 symbol: sym, color: tc, fillAlpha: 0.11)
             } else {
                 tempBadge.update(text: "—", symbol: "thermometer.medium", color: D.tertiary, fillAlpha: 0.08)
             }

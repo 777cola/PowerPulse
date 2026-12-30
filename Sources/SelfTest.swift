@@ -83,9 +83,24 @@ enum SelfTest {
         near("快照·补充供电 batteryDischargeW", supSnap.batteryDischargeW, 6.8)
 
         var thermSnap = PowerSnapshot()
+        thermSnap.temperature = nil; check("温度分级·nil 读不到归 0", thermSnap.thermalLevel == 0)
+        thermSnap.temperature = -2.5; check("温度分级·-2.5℃ 偏低", thermSnap.thermalLevel == -1)
+        thermSnap.temperature = 0.0; check("温度分级·0℃ 偏低", thermSnap.thermalLevel == -1)
+        thermSnap.temperature = 4.8; check("温度分级·4.8℃ 偏低", thermSnap.thermalLevel == -1)
+        thermSnap.temperature = 10.0; check("温度分级·10℃ 正常", thermSnap.thermalLevel == 0)
         thermSnap.temperature = 31.0; check("温度分级·31℃ 正常", thermSnap.thermalLevel == 0)
         thermSnap.temperature = 36.5; check("温度分级·36.5℃ 偏热", thermSnap.thermalLevel == 1)
         thermSnap.temperature = 41.2; check("温度分级·41.2℃ 过热", thermSnap.thermalLevel == 2)
+
+        // 温度原始值解析（0.01 ℃ 整型、补码负温、无效哨兵）
+        near("温度解析·480 -> 4.8℃", Sampler.parseCentiCelsius(NSNumber(value: 480)) ?? -999, 4.8)
+        near("温度解析·0 -> 0.0℃", Sampler.parseCentiCelsius(NSNumber(value: 0)) ?? -999, 0.0)
+        near("温度解析·-250 -> -2.5℃", Sampler.parseCentiCelsius(NSNumber(value: -250)) ?? -999, -2.5)
+        near("温度解析·64位补码 -250 -> -2.5℃", Sampler.parseCentiCelsius(NSNumber(value: UInt64(bitPattern: -250))) ?? -999, -2.5)
+        near("温度解析·16位零扩展 0xFF06 -> -2.5℃", Sampler.parseCentiCelsius(NSNumber(value: 0xFF06)) ?? -999, -2.5)
+        check("温度解析·-27315 哨兵丢弃", Sampler.parseCentiCelsius(NSNumber(value: -27315)) == nil)
+        check("温度解析·0xFFFF 哨兵丢弃", Sampler.parseCentiCelsius(NSNumber(value: 0xFFFF)) == nil)
+        check("温度解析·nil 返回 nil", Sampler.parseCentiCelsius(nil) == nil)
         var trickleSnap = PowerSnapshot()
         trickleSnap.isCharging = true; trickleSnap.percent = 100; trickleSnap.batteryW = 0.4
         check("快照·100% 涓流识别 isTrickleFull", trickleSnap.isTrickleFull && trickleSnap.statusTextKey.en == "Full")
@@ -233,21 +248,43 @@ enum SelfTest {
             check("nLowBody[\(l.rawValue)]", lowStr.contains("18%") && !lowStr.contains("e+"), lowStr)
             check("nCritBody[\(l.rawValue)]", critStr.contains("9%") && !critStr.contains("e+"), critStr)
         }
-        // 温度限充按冷热分开（#3）
+        // 温度限充按冷 / 温控中 / 热三路分开，含 0℃/零下与低温暂停充电（#3）
         for l in Lang.allCases {
             Settings.shared.lang = l
             var t = chgSnap
             t.thermallyLimited = 1; t.temperature = 4.8
             let cold = limitedAdapter.verdict(snap: t)
             check("verdict·4.8℃ 限充报偏低[\(l.rawValue)]", cold.text == S.vCold.v(l) && cold.level == 1, cold.text)
+            t.temperature = 0.0
+            let zero = limitedAdapter.verdict(snap: t)
+            check("verdict·0℃ 限充报偏低[\(l.rawValue)]", zero.text == S.vCold.v(l) && zero.level == 1, zero.text)
+            t.temperature = -2.5
+            let subzero = limitedAdapter.verdict(snap: t)
+            check("verdict·-2.5℃ 限充报偏低[\(l.rawValue)]", subzero.text == S.vCold.v(l) && subzero.level == 1, subzero.text)
+            t.temperature = 22.0
+            let mid = limitedAdapter.verdict(snap: t)
+            check("verdict·22℃ 限充报中性温控[\(l.rawValue)]", mid.text == S.vThermalGeneric.v(l) && mid.level == 1, mid.text)
+            t.temperature = nil
+            let missing = limitedAdapter.verdict(snap: t)
+            check("verdict·读不到温度报中性温控[\(l.rawValue)]", missing.text == S.vThermalGeneric.v(l) && missing.level == 1, missing.text)
             t.temperature = 38
-            check("verdict·38℃ 限充报偏高[\(l.rawValue)]", limitedAdapter.verdict(snap: t).text == S.vThermal.v(l))
-            t.temperature = 0
-            check("verdict·读不到温度沿用偏高[\(l.rawValue)]", limitedAdapter.verdict(snap: t).text == S.vThermal.v(l))
+            let warmLim = limitedAdapter.verdict(snap: t)
+            check("verdict·38℃ 限充报偏高[\(l.rawValue)]", warmLim.text == S.vThermal.v(l) && warmLim.level == 2, warmLim.text)
+            t.thermallyLimited = 0; t.temperature = 43
+            let hotOver = limitedAdapter.verdict(snap: t)
+            check("verdict·43℃ 未置标记仍报偏高[\(l.rawValue)]", hotOver.text == S.vThermal.v(l) && hotOver.level == 2, hotOver.text)
             t.thermallyLimited = 0; t.temperature = 8
             let calm = limitedAdapter.verdict(snap: t)
-            check("verdict·8℃ 未限充不报温度[\(l.rawValue)]",
-                  calm.text != S.vCold.v(l) && calm.text != S.vThermal.v(l), calm.text)
+            check("verdict·8℃ 正常充电不报温度[\(l.rawValue)]",
+                  calm.text != S.vCold.v(l) && calm.text != S.vColdPaused.v(l)
+                  && calm.text != S.vThermal.v(l) && calm.text != S.vThermalGeneric.v(l), calm.text)
+            var coldPause = chgSnap
+            coldPause.isCharging = false; coldPause.notChargingReason = 128; coldPause.percent = 50; coldPause.temperature = 4.8
+            let paused = limitedAdapter.verdict(snap: coldPause)
+            check("verdict·4.8℃ 拒充报低温暂停[\(l.rawValue)]", paused.text == S.vColdPaused.v(l) && paused.level == 1, paused.text)
+            coldPause.percent = 98; coldPause.notChargingReason = 1
+            let fullCold = limitedAdapter.verdict(snap: coldPause)
+            check("verdict·98% 满电低温不误报暂停[\(l.rawValue)]", fullCold.text == S.vFull.v(l) && fullCold.level == 0, fullCold.text)
         }
         Settings.shared.lang = origLang
 
@@ -310,11 +347,11 @@ enum SelfTest {
         Notifier.shared.evaluate(batSnap, adapter: nil, lang: .en)
         batSnap.isPluggedIn = false
         Notifier.shared.evaluate(batSnap, adapter: nil, lang: .en)
-        batSnap.temperature = 0
+        batSnap.temperature = nil
         Notifier.shared.evaluate(batSnap, adapter: nil, lang: .en)
         batSnap.temperature = 35
         Notifier.shared.evaluate(batSnap, adapter: nil, lang: .en)
-        check("Notifier·高温拔电或0℃不重置", fired.map(\.2) == ["heat"])
+        check("Notifier·高温拔电或读不到温度不重置", fired.map(\.2) == ["heat"])
         batSnap.temperature = 31
         Notifier.shared.evaluate(batSnap, adapter: nil, lang: .en)
         batSnap.temperature = 35
@@ -422,6 +459,30 @@ enum SelfTest {
         concStore.close()
         check("History·并发 record/loadHistorySummary/checkpoint", concDone == 20, "done=\(concDone)/20")
 
+        // History 温度 NULL / 0℃ / 零下往返校验
+        let tempPath = "/tmp/pp_temp_\(UUID().uuidString).db"
+        defer {
+            try? FileManager.default.removeItem(atPath: tempPath)
+            try? FileManager.default.removeItem(atPath: tempPath + "-wal")
+            try? FileManager.default.removeItem(atPath: tempPath + "-shm")
+        }
+        let tempStore = HistoryStore(path: tempPath)
+        tempStore.open()
+        let nowT = Date()
+        for (idx, tv) in [(0, Optional<Double>.none), (1, Optional(0.0)), (2, Optional(-2.5))] {
+            var s = PowerSnapshot()
+            s.hasBattery = true; s.isPluggedIn = true; s.isCharging = (idx % 2 == 0)
+            s.percent = 50 + idx; s.wallW = 10 + Double(idx) * 5; s.temperature = tv
+            s.timestamp = nowT.addingTimeInterval(Double(idx - 2))
+            tempStore.record(s, adapter: nil)
+        }
+        let tRows = tempStore.recent(minutes: 10)
+        tempStore.close()
+        let tempLabels = tRows.map { row in row.temp.map { String($0) } ?? "nil" }
+        check("History·温度 nil/0℃/-2.5℃ 原样落盘读取",
+              tRows.count == 3 && tRows[0].temp == nil && tRows[1].temp == 0.0 && tRows[2].temp == -2.5,
+              "temps=\(tempLabels)")
+
         let dsInput = (0..<120).map(Double.init)
         let dsOut = HistoryPanel.downsample(dsInput, maxPoints: 60)
         check("HistoryPanel·downsample 保留首尾", dsOut.count == 60 && dsOut.first == 0 && dsOut.last == 119)
@@ -433,14 +494,21 @@ enum SelfTest {
         check("Widget·100% 涓流状态为 Full", trickle.stateText == trickle.text.full && trickle.symbolName == "battery.100")
 
         var deskW = WidgetSnapshot()
-        deskW.hasBattery = false; deskW.plugged = true; deskW.draining = false; deskW.lang = "en"
+        deskW.hasBattery = false; deskW.plugged = true; deskW.draining = false; deskW.lang = "en"; deskW.temp = nil
         check("Widget·台式机状态为 Direct power", deskW.stateText == deskW.text.directPower)
         let enc = JSONEncoder(); enc.dateEncodingStrategy = .secondsSince1970
         let dec = JSONDecoder(); dec.dateDecodingStrategy = .secondsSince1970
         if let data = try? enc.encode(deskW), let round = try? dec.decode(WidgetSnapshot.self, from: data) {
-            check("Widget·JSON 往返保真", round.hasBattery == false && round.plugged == true && round.draining == false)
+            check("Widget·JSON 往返保真(含 temp=nil)", round.hasBattery == false && round.plugged == true && round.draining == false && round.temp == nil)
         } else {
-            check("Widget·JSON 往返保真", false)
+            check("Widget·JSON 往返保真(含 temp=nil)", false)
+        }
+        var coldW = WidgetSnapshot(); coldW.temp = -2.5
+        if let data = try? enc.encode(coldW), let round = try? dec.decode(WidgetSnapshot.self, from: data),
+           let rt = round.temp, abs(rt - (-2.5)) < 0.01 {
+            check("Widget·零下温度往返保真", true)
+        } else {
+            check("Widget·零下温度往返保真", false)
         }
 
         check("UpdateChecker·normalizeTag v2.1.8", UpdateChecker.normalizeTag("v2.1.8") == "2.1.8")
@@ -559,17 +627,28 @@ enum SelfTest {
         check("Popover·语言重建立即回填当前面板高度", abs(hBeforeRebuild - 212) < 0.5 && abs(hAfterRebuild - 212) < 0.5,
               "before=\(hBeforeRebuild) after=\(hAfterRebuild)")
 
-        // 13. AdapterPanel 无 PD 档位时收紧高度不留空框
+        // 13. AdapterPanel 无 PD 档位时收紧高度不留空框 + 两行低温结论动态增高
         let ap = AdapterPanel()
         var noPdoAdapter = AdapterInfo(); noPdoAdapter.negotiatedW = 15; noPdoAdapter.maxW = 15; noPdoAdapter.volts = 5; noPdoAdapter.amps = 3; noPdoAdapter.isWireless = true
         var plugSnap = PowerSnapshot(); plugSnap.hasBattery = true; plugSnap.isPluggedIn = true; plugSnap.wallW = 12; plugSnap.systemLoadW = 8; plugSnap.batteryW = 4; plugSnap.isCharging = true
         ap.refresh(telemetry: TelemetrySnapshot(power: plugSnap, adapter: noPdoAdapter))
         let hNoPdo = ap.preferredHeight
-        var withPdoAdapter = noPdoAdapter; withPdoAdapter.pdos = [AdapterPDO(volts: 5, amps: 3), AdapterPDO(volts: 9, amps: 3), AdapterPDO(volts: 20, amps: 3)]
+        var withPdoAdapter = noPdoAdapter; withPdoAdapter.isWireless = false; withPdoAdapter.pdos = [AdapterPDO(volts: 5, amps: 3), AdapterPDO(volts: 9, amps: 3), AdapterPDO(volts: 20, amps: 3)]
         ap.refresh(telemetry: TelemetrySnapshot(power: plugSnap, adapter: withPdoAdapter))
         let hWithPdo = ap.preferredHeight
         check("AdapterPanel·无PD档位时隐藏档位卡片并收紧高度", hNoPdo < hWithPdo && hNoPdo <= 200,
               "noPdo=\(hNoPdo) withPdo=\(hWithPdo)")
+        Settings.shared.lang = .zh
+        var coldPlugSnap = plugSnap; coldPlugSnap.thermallyLimited = 1; coldPlugSnap.temperature = 4.8
+        ap.refresh(telemetry: TelemetrySnapshot(power: coldPlugSnap, adapter: withPdoAdapter))
+        let hColdZh = ap.preferredHeight
+        Settings.shared.lang = .en
+        var taperSnap = plugSnap; taperSnap.percent = 85
+        ap.refresh(telemetry: TelemetrySnapshot(power: taperSnap, adapter: withPdoAdapter))
+        let hLongEn = ap.preferredHeight
+        check("AdapterPanel·长结论动态预留高度", hColdZh > hWithPdo && hLongEn >= hWithPdo,
+              "single=\(hWithPdo) zh=\(hColdZh) en=\(hLongEn)")
+        Settings.shared.lang = origLang
 
         print(fails == 0 ? "全部通过" : "FAIL: \(fails) 项不符")
         exit(fails == 0 ? 0 : 1)
@@ -620,6 +699,16 @@ enum SelfTest {
         if CommandLine.arguments.contains("--supplement") {
             power = .demoSupplement()
             adapter = .demoWeakAdapter()
+        } else if CommandLine.arguments.contains("--cold") {
+            power = .demoPlugged()
+            power.wallW = 8.2
+            power.systemLoadW = 6.4
+            power.batteryW = 1.8
+            power.dcInVolts = 20.1
+            power.dcInAmps = 0.41
+            power.temperature = 4.8
+            power.thermallyLimited = 1
+            adapter = .demoAdapter()
         } else if CommandLine.arguments.contains("--plugged") {
             power = .demoPlugged()
             adapter = .demoAdapter()
@@ -646,8 +735,9 @@ enum SelfTest {
         let telemetry = TelemetrySnapshot(power: power, adapter: adapter, stats: stats, energy: energy, curve: [])
 
         print("battery: \(power.percent)% charging=\(power.isCharging) plugged=\(power.isPluggedIn)")
-        print(String(format: "power: wall=%.1fW system=%.1fW battery=%.1fW temp=%.1fC",
-                     power.wallW, power.systemUsageW, power.batteryW, power.temperature))
+        let tempText = power.temperature.map { String(format: "%.1fC", $0) } ?? "—"
+        print(String(format: "power: wall=%.1fW system=%.1fW battery=%.1fW temp=%@",
+                     power.wallW, power.systemUsageW, power.batteryW, tempText))
         print(String(format: "health: %.1f%% cycles=%d design=%dmAh actual=%dmAh",
                      power.healthPercent, power.cycleCount, power.designCapacity, power.fullCapacity))
         print(String(format: "sys: cpu=%.0f%% gpu=%.0f%% mem=%.1f/%.0fGB pressure=%d",

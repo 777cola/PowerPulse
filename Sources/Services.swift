@@ -73,7 +73,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         }
         if s.percent > 25 { low20 = false }
         if s.percent > 15 { low10 = false }
-        if s.temperature > 0, s.temperature < set.heatThreshold - 3 {
+        if let temp = s.temperature, temp < set.heatThreshold - 3 {
             heatFired = false
         }
         if set.notifyLow, !s.isCharging {
@@ -95,9 +95,9 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                  String(format: S.nUnplugBody.v(lang), fmtClock(s.timeToEmpty, lang)), id: "unplug")
         }
         // 不看是否在充电：电池放热跟充电方向无关，插着电却在补的时候更该提醒
-        if set.notifyHeat, s.temperature > 0, s.temperature >= set.heatThreshold, !heatFired {
+        if set.notifyHeat, let temp = s.temperature, temp >= set.heatThreshold, !heatFired {
             heatFired = true
-            post(S.nHeatTitle.v(lang), String(format: S.nHeatBody.v(lang), s.temperature), id: "heat")
+            post(S.nHeatTitle.v(lang), String(format: S.nHeatBody.v(lang), temp), id: "heat")
         }
         if set.notifyAnomaly, s.isCharging, let a = adapter, a.maxW > 0,
            a.negotiatedW < a.maxW * 0.6, s.percent < 80, !anomalyFired, s.slowChargingReason != 0 {

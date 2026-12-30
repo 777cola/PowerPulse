@@ -210,7 +210,7 @@ Sources/
   PanelSettings.swift       设置页（系统设置风格分组卡片与登录项同步）
   PopoverController.swift   顶对齐零跳动弹窗骨架、外观强同步与键盘快捷键
   StatusBarController.swift 菜单栏状态项与深浅色自适应电池图标
-  SelfTest.swift            129 项核心单测、离屏渲染与布局溢出巡检
+  SelfTest.swift            163 项核心单测、离屏渲染与布局溢出巡检
 SourcesWidget/
   WidgetSnapshot.swift      主程序与小组件共享快照
   PowerPulseWidget.swift    WidgetKit 时间线与视图
@@ -219,7 +219,7 @@ SourcesWidget/
 主程序内置离屏渲染与无界面测试，改完代码可直接用命令回归验证：
 
 ```bash
-./PowerPulse.app/Contents/MacOS/PowerPulse --derive-test                  # 129 项核心单测与布局回归
+./PowerPulse.app/Contents/MacOS/PowerPulse --derive-test                  # 163 项核心单测与布局回归
 ./PowerPulse.app/Contents/MacOS/PowerPulse --selftest /tmp/pp --dark --plugged
 ./PowerPulse.app/Contents/MacOS/PowerPulse --selftest /tmp/pp --dark --supplement
 ./PowerPulse.app/Contents/MacOS/PowerPulse --selftest /tmp/pp --dark --nobattery
@@ -233,7 +233,7 @@ SourcesWidget/
 
 | 版本 | 内容 |
 |---|---|
-| **3.0.1** | 修低温下充电器页报「电池温度偏高」（#3：电池 4.8 ℃ 时提示偏高，回暖后消失）：系统的温度限充不分冷热，2.0.0 到 3.0.0 一律写成偏高，现在电池在 15 ℃ 以下时改为「电池温度偏低，系统已在限制充电功率，回暖后恢复」，读不到温度时保持原提示，补了三语自检 |
+| **3.0.2** | 修低温下充电器页报「电池温度偏高」并补齐整条低温链路（#3：电池 4.8 ℃ 时系统监控显示正常、充电器页却报偏高）：温度模型改用可选值，支持 0 ℃ 及零下补码读数，历史库与小组件同步兼容，系统监控页补齐 10 ℃ 以下蓝色「偏低」状态，充电器页限充结论按低于 15 ℃ 偏低、35 ℃ 及以上偏高、常温区间或读不到温度给中性温控三路区分，并补上低温拒充暂停提示与长结论动态高度适配，核心自检扩充至 163 项 |
 | **3.0.0** | 按职责拆分为 22 个模块并重构界面与取数：导航栏固定到顶部，切换面板平滑缩放、展开即聚焦单击直切，全量改用递进式同心圆角与连续曲率超椭圆，电池健康/循环/温度整合进系统监控，耗电排行按 `.app` 与常见系统服务归并并自动换算 `mW/W`，充电器页改用实时负载与实时电压/电流/协商上限三栏卡，低电量红标阈值改为 `< 10%`。同时修掉 2.1.8 及以前的四类问题（#2：低电量重复弹窗、英文切充电器页闪退、macOS 27 深浅色发白、耗电排行空白），并改为 1 Hz SMC `PDTR` / `B0AC×B0AV` 直接检流加迟滞防抖，解决满电波动跳色与深色菜单栏离电图标发黑 |
 | **2.1.8** | 修长时间运行后瓦数卡在旧值（#1：充电器显示 8W、界面挂 22W、重启 App 才恢复）：SMC 的「上次好读数」原来无限沿用，现在只留 3 秒，句柄失效后自动重开，后台待久了被 App Nap 压慢采样时唤醒重置，打开面板先真读一次 |
 | **2.1.7** | 修充电方向反了：插着电、电流明明往电池里灌，系统报 `IsCharging=0`，界面画成「电池输出」，改为按电流正负判方向。墙插不再显示适配器合约值，改成「系统 + 电池」恒等，挡掉遥测 `uint64` 回绕与负 `PSTR` |

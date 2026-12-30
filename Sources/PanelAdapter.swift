@@ -203,13 +203,20 @@ final class AdapterPanel: Panel {
             pdoRows[i].setHighlight(active ? D.green : nil)
         }
 
-        // 按 PDO 数量与是否有真实名称动态贴合高度，超过 6 档自然滚动
+        // 按 PDO 数量、是否有真实名称与结论是否折行动态贴合高度，超过 6 档自然滚动
         let extraName: CGFloat = a.displayName != nil ? 18 : 0
+        let verdictW = D.width - D.pad * 2 - 22 - 12 - 6 - 6
+        let verdictRect = (v.text as NSString).boundingRect(
+            with: NSSize(width: verdictW, height: 60),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: [.font: D.text(11)]
+        )
+        let extraVerdict: CGFloat = verdictRect.height > 16 ? 15 : 0
         let desired: CGFloat
         if hasPDOs {
-            desired = min(223 + extraName + CGFloat(a.pdos.count) * 23, 382)
+            desired = min(223 + extraName + extraVerdict + CGFloat(a.pdos.count) * 23, 396)
         } else {
-            desired = 198 + extraName
+            desired = 198 + extraName + extraVerdict
         }
         updateHeight(desired)
     }

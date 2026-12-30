@@ -185,8 +185,8 @@ struct WidgetView: View {
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
                 Spacer()
-                if s.temp > 0 {
-                    Text(String(format: "%.1f ℃", s.temp))
+                if let temp = s.temp {
+                    Text(String(format: "%.1f ℃", temp))
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
                 }

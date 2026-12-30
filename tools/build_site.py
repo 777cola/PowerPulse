@@ -7,8 +7,8 @@
 import io, os, pathlib
 
 # 版本与包体积只在这里改一处
-SITE_VER = "3.0.0"
-ZIP_KB = "787"
+SITE_VER = "3.0.2"
+ZIP_KB = "793"
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"

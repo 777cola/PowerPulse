@@ -11,7 +11,7 @@ struct WidgetSnapshot: Codable {
     var wallW: Double = 0
     var systemW: Double = 0
     var batteryW: Double = 0
-    var temp: Double = 0
+    var temp: Double? = nil
     var adapterW: Double = 0
     var adapterMax: Double = 0
     var timeToEmpty = 0
@@ -34,7 +34,7 @@ struct WidgetSnapshot: Codable {
         wallW = try c.decodeIfPresent(Double.self, forKey: .wallW) ?? 0
         systemW = try c.decodeIfPresent(Double.self, forKey: .systemW) ?? 0
         batteryW = try c.decodeIfPresent(Double.self, forKey: .batteryW) ?? 0
-        temp = try c.decodeIfPresent(Double.self, forKey: .temp) ?? 0
+        temp = try c.decodeIfPresent(Double.self, forKey: .temp)
         adapterW = try c.decodeIfPresent(Double.self, forKey: .adapterW) ?? 0
         adapterMax = try c.decodeIfPresent(Double.self, forKey: .adapterMax) ?? 0
         timeToEmpty = try c.decodeIfPresent(Int.self, forKey: .timeToEmpty) ?? 0

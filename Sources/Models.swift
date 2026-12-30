@@ -22,7 +22,7 @@ struct PowerSnapshot {
     var fullCapacity = 0
     var designCapacity = 0
     var cycleCount = 0
-    var temperature: Double = 0    // °C，0 表示读不到
+    var temperature: Double? = nil // °C，nil 表示读不到（支持 0 ℃ 及零下低温）
     var timeToEmpty: Int = 0       // 分钟
     var timeToFull: Int = 0
     var slowChargingReason = 0
@@ -62,11 +62,15 @@ struct PowerSnapshot {
         return S.discharging
     }
 
-    /// 电池温度分级：0 正常 / 1 偏热 / 2 过热
+    /// 系统监控页标为「偏低」的温度上限（℃，对应 Apple 标称 10~35 ℃ 工作区间）
+    static let coldMonitorC: Double = 10
+
+    /// 电池温度分级：-1 偏低 / 0 正常 / 1 偏热 / 2 过热
     var thermalLevel: Int {
-        guard temperature > 0 else { return 0 }
-        if temperature >= 40 { return 2 }
-        if temperature >= 35 { return 1 }
+        guard let t = temperature else { return 0 }
+        if t < Self.coldMonitorC { return -1 }
+        if t >= 40 { return 2 }
+        if t >= 35 { return 1 }
         return 0
     }
 }
@@ -109,8 +113,13 @@ struct AdapterInfo {
         return trimmed
     }
 
-    /// 低于这个电池温度时，系统报的温度限充按低温处理（℃）
+    /// 系统报温度限充时的冷热分界（℃）：< 15 判偏低，>= 35 判偏高，中间区间或读不到给中性温控提示
     static let coldChargeC: Double = 15
+    static let hotChargeC: Double = 35
+    /// 无系统限充标记时，低温且系统明确拒充（NotChargingReason != 0）的兜底低温阈值（℃）
+    static let coldPauseC: Double = 10
+    /// 即使系统未置限充标记，电池达到此温度也直接按过热警告（℃）
+    static let hotOverrideC: Double = 42
 
     /// 体检结论：把"为什么没跑满"翻译成人话（level: 0 正常 1 提示 2 警告）
     func verdict(snap: PowerSnapshot) -> (text: String, level: Int) {
@@ -120,13 +129,27 @@ struct AdapterInfo {
             let missing = max(snap.batteryW, 0)
             return (String(format: S.vShort.v(lang), missing), 2)
         }
-        if snap.thermallyLimited != 0 || snap.temperature >= 42 {
-            // 系统的温度限充冷热都会报，这里按电池温度分开（#3：4.8℃ 被报成偏高）
-            // temperature == 0 是读不到，沿用偏高提示，不猜成低温
-            if snap.temperature > 0 && snap.temperature < Self.coldChargeC {
-                return (S.vCold.v(lang), 1)
-            }
+        // 电池本身已达高温阈值，无论系统限充标记是否置位都报过热
+        if let temp = snap.temperature, temp >= Self.hotOverrideC {
             return (S.vThermal.v(lang), 2)
+        }
+        // 系统的温度限充冷热都会报，按冷 / 温控中 / 热三路分开；温度读不到或处于常温区间时不猜冷热
+        if snap.thermallyLimited != 0 {
+            if let temp = snap.temperature {
+                if temp < Self.coldChargeC {
+                    return (S.vCold.v(lang), 1)
+                }
+                if temp >= Self.hotChargeC {
+                    return (S.vThermal.v(lang), 2)
+                }
+            }
+            return (S.vThermalGeneric.v(lang), 1)
+        }
+        // 极低温完全暂停充电：系统未置 TimeChargingThermallyLimited，但明确拒充且电量低于 80%（避开满电与优化充电区间）
+        if snap.isPluggedIn && !snap.isCharging && snap.notChargingReason != 0
+            && snap.percent < 80,
+           let temp = snap.temperature, temp < Self.coldPauseC {
+            return (S.vColdPaused.v(lang), 1)
         }
         if snap.slowChargingReason != 0 {
             return (S.vSlow.v(lang), 1)

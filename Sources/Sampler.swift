@@ -290,7 +290,7 @@ final class Sampler {
             snap.timeToEmpty = bdEmpty
         }
 
-        if let t = Self.packTemperature(fallbackDict: dict) { snap.temperature = t }
+        snap.temperature = Self.packTemperature(fallbackDict: dict)
 
         let cd = dict["ChargerData"] as? [String: Any] ?? [:]
         snap.slowChargingReason = (cd["SlowChargingReason"] as? NSNumber)?.intValue ?? 0
@@ -310,6 +310,20 @@ final class Sampler {
         return (snap, adapter)
     }
 
+    /// 解析 IORegistry 的 0.01 ℃ 整型温度（支持 0 ℃ 及补码负温，过滤 -273.15 ℃、0xFFFF 等无效哨兵）
+    static func parseCentiCelsius(_ raw: Any?) -> Double? {
+        guard let num = raw as? NSNumber else { return nil }
+        let signed = Int64(bitPattern: num.uint64Value)
+        let centi: Int64
+        if signed >= 0x8000 && signed <= 0xFFFE {
+            centi = Int64(Int16(bitPattern: UInt16(signed)))
+        } else {
+            centi = signed
+        }
+        guard centi >= -2500 && centi <= 12000 else { return nil }
+        return Double(centi) / 100.0
+    }
+
     private static func packTemperature(fallbackDict: [String: Any] = [:]) -> Double? {
         let svc = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBatteryPack"))
         if svc != IO_OBJECT_NULL {
@@ -318,15 +332,15 @@ final class Sampler {
             if IORegistryEntryCreateCFProperties(svc, &props, kCFAllocatorDefault, 0) == KERN_SUCCESS,
                let d = props?.takeRetainedValue() as? [String: Any],
                let bd = d["BatteryData"] as? [String: Any],
-               let t = (bd["Temperature"] as? NSNumber)?.doubleValue, t > 0, t < 12000 {
-                return t / 100
+               let t = Self.parseCentiCelsius(bd["Temperature"]) {
+                return t
             }
         }
-        if let tb0t = SMCPower.read("TB0T")?.value, tb0t.isFinite, tb0t > 1, tb0t < 110 {
+        if let tb0t = SMCPower.read("TB0T")?.value, tb0t.isFinite, tb0t >= -25, tb0t <= 110 {
             return tb0t
         }
-        if let t = (fallbackDict["Temperature"] as? NSNumber)?.doubleValue, t > 0, t < 12000 {
-            return t / 100
+        if let t = Self.parseCentiCelsius(fallbackDict["Temperature"]) {
+            return t
         }
         return nil
     }

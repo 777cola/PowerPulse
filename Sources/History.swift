@@ -10,7 +10,7 @@ struct SampleRow {
     var system: Double
     var battery: Double
     var charging: Bool
-    var temp: Double
+    var temp: Double?
     var adapterW: Double
     var adapterMax: Double
 }
@@ -161,7 +161,11 @@ final class HistoryStore {
             sqlite3_bind_double(st, 4, systemUsageW)
             sqlite3_bind_double(st, 5, batteryW)
             sqlite3_bind_int(st, 6, isCharging ? 1 : 0)
-            sqlite3_bind_double(st, 7, temperature)
+            if let temp = temperature {
+                sqlite3_bind_double(st, 7, temp)
+            } else {
+                sqlite3_bind_null(st, 7)
+            }
             sqlite3_bind_double(st, 8, adapterW)
             sqlite3_bind_double(st, 9, adapterMax)
             sqlite3_step(st)
@@ -187,7 +191,7 @@ final class HistoryStore {
                 system: sqlite3_column_double(st, 3),
                 battery: sqlite3_column_double(st, 4),
                 charging: sqlite3_column_int(st, 5) == 1,
-                temp: sqlite3_column_double(st, 6),
+                temp: sqlite3_column_type(st, 6) == SQLITE_NULL ? nil : sqlite3_column_double(st, 6),
                 adapterW: sqlite3_column_double(st, 7),
                 adapterMax: sqlite3_column_double(st, 8)))
         }
@@ -383,7 +387,8 @@ final class HistoryStore {
         lines.reserveCapacity(rows.count + 1)
         lines.append("time,percent,wall_w,system_w,battery_w,charging,temp_c,adapter_w,adapter_max_w")
         for r in rows {
-            lines.append("\(f.string(from: r.ts)),\(r.percent),\(String(format: "%.2f", r.wall)),\(String(format: "%.2f", r.system)),\(String(format: "%.2f", r.battery)),\(r.charging ? 1 : 0),\(String(format: "%.2f", r.temp)),\(String(format: "%.1f", r.adapterW)),\(String(format: "%.1f", r.adapterMax))")
+            let tempStr = r.temp.map { String(format: "%.2f", $0) } ?? ""
+            lines.append("\(f.string(from: r.ts)),\(r.percent),\(String(format: "%.2f", r.wall)),\(String(format: "%.2f", r.system)),\(String(format: "%.2f", r.battery)),\(r.charging ? 1 : 0),\(tempStr),\(String(format: "%.1f", r.adapterW)),\(String(format: "%.1f", r.adapterMax))")
         }
         let csv = lines.joined(separator: "\n") + "\n"
         let url = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
