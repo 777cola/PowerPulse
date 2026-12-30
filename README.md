@@ -1,41 +1,34 @@
 <div align="center">
-
-<img src="docs/img/appicon.png" width="84" alt="PowerPulse">
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/wordmark-dark.png">
-  <img src="docs/img/wordmark-light.png" width="200" alt="PowerPulse">
-</picture>
-
-<br>
-
-<b>菜单栏里，看清每一瓦。</b>
-
-<sub>macOS 14+ · Apple Silicon · 纯 AppKit · 无第三方依赖</sub>
-
-<br><br>
-
-<p>
-  <a href="https://powerpulse.qijunhao.xyz"><b>官网</b></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/777cola/PowerPulse/releases"><b>下载</b></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/777cola/PowerPulse/issues"><b>反馈</b></a>
-</p>
-
-<p>
-  <img src="https://img.shields.io/github/v/release/777cola/PowerPulse?label=&style=flat-square&color=1A4B8C" alt="release">
-  <img src="https://img.shields.io/badge/macOS-14.0%2B-1A4B8C?style=flat-square" alt="macOS 14+">
-  <img src="https://img.shields.io/badge/MIT-E86C00?style=flat-square" alt="MIT">
-</p>
-
-<br>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-flow-dark.png">
-  <img src="docs/img/readme-flow-light.png" width="640" alt="功率流">
-</picture>
-
+  <p>
+    <img src="docs/img/appicon.png" width="84" alt="PowerPulse"><br>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/img/wordmark-dark.png">
+      <img src="docs/img/wordmark-light.png" width="192" alt="PowerPulse">
+    </picture>
+  </p>
+  <p>
+    <b>菜单栏里，看清每一瓦。</b><br>
+    <sub>macOS 14+ · Apple Silicon · 纯 AppKit · 无第三方依赖</sub>
+  </p>
+  <p>
+    <a href="https://powerpulse.qijunhao.xyz"><b>官网</b></a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/777cola/PowerPulse/releases"><b>下载</b></a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/777cola/PowerPulse/issues"><b>反馈</b></a>
+  </p>
+  <p>
+    <img src="https://img.shields.io/github/v/release/777cola/PowerPulse?label=&style=flat-square&color=1A4B8C" alt="release">
+    <img src="https://img.shields.io/badge/macOS-14.0%2B-1A4B8C?style=flat-square" alt="macOS 14+">
+    <img src="https://img.shields.io/badge/MIT-E86C00?style=flat-square" alt="MIT">
+  </p>
+  <br>
+  <p>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-flow-dark.png">
+      <img src="docs/img/readme-flow-light.png" width="640" alt="功率流">
+    </picture>
+  </p>
 </div>
 
 每秒读一次 macOS 硬件传感器，把充电器输出、整机功耗和电池充放拆开显示，墙插、系统、电池三个数始终对得上。
@@ -81,23 +74,18 @@ MIT © AutumnPants
 ---
 
 <div align="center">
-
-<h2>PowerPulse <sub>English</sub></h2>
-
-<b>Every watt, right in the menu bar.</b>
-
-<sub>macOS 14+ · Apple Silicon · pure AppKit · no dependencies</sub>
-
-<br><br>
-
-<p>
-  <a href="https://powerpulse.qijunhao.xyz/en/"><b>Website</b></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/777cola/PowerPulse/releases"><b>Download</b></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/777cola/PowerPulse/issues"><b>Feedback</b></a>
-</p>
-
+  <h2>PowerPulse <sub>English</sub></h2>
+  <p>
+    <b>Every watt, right in the menu bar.</b><br>
+    <sub>macOS 14+ · Apple Silicon · pure AppKit · no dependencies</sub>
+  </p>
+  <p>
+    <a href="https://powerpulse.qijunhao.xyz/en/"><b>Website</b></a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/777cola/PowerPulse/releases"><b>Download</b></a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/777cola/PowerPulse/issues"><b>Feedback</b></a>
+  </p>
 </div>
 
 Samples macOS hardware sensors once a second to separate wall output, system draw, and battery flow so all three numbers always add up.
